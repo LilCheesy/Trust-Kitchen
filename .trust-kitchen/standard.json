@@ -1,0 +1,6 @@
+{
+  "_comment": "Code standard settings for this repository. Restricted path: changes need the owner's review. The git author to CHANGED-name map comes from the TK_AUTHOR_ALIAS environment variable (a repository variable in CI), so no private name is written here.",
+  "private_test_paths": ["tests/"],
+  "restricted_paths": [".github/*", "installer/*", "bin/*", "schema/*", ".trust-kitchen/*", "scripts/merge_gate.py"],
+  "exclude": ["vendor/*", "*/vendor/*", "node_modules/*", "*.min.js", "evals/cases/*"]
+}

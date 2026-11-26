@@ -1,0 +1,120 @@
+"""Default code standard settings and the merge with a repo's own standard.json.
+
+WHAT:       Every threshold, label set, pattern list and per-rule switch the engine uses, in one dictionary. A repo
+            overrides any key in `.trust-kitchen/standard.json` (deep merge: nested dicts merge, lists replace).
+WHY:        Code standard spec: "every rule on / off and every threshold lives in standard.json" — rules stay fixed
+            code, the policy stays data a person can read and change in review.
+RUNS WHEN:  The CLI loads it once per run; tests build their own.
+AFFECTS:    Nothing on disk.
+CAUTION:    Values marked ASSUMED are proposals, not measured; they wait for the history backtest (spec AC-19)
+            before anyone calls them right. standard.json is a restricted path: changing it needs the owner.
+CHANGED:    2026-11-26 · LilCheesy · code standard engine · new
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+from typing import Any, Dict
+
+DEFAULT_CONFIG: Dict[str, Any] = {
+    "labels": {
+        "what": ["WHAT", "LÀM GÌ"], "why": ["WHY", "VÌ SAO"], "runs": ["RUNS WHEN", "CHẠY KHI NÀO"],
+        "affects": ["AFFECTS", "ẢNH HƯỞNG TỚI"], "params": ["PARAMS", "THAM SỐ"], "returns": ["RETURNS", "TRẢ VỀ"],
+        "raises": ["RAISES", "LỖI"], "caution": ["CAUTION", "CHÚ Ý"], "changed": ["CHANGED", "SỬA"],
+        "security": ["SECURITY", "BẢO MẬT"], "test": ["TEST"], "figure": ["FIGURE", "HÌNH"],
+    },
+    "what_max_lines": 3,            # ASSUMED: a block's WHAT longer than 3 lines is an essay, not a summary
+    "why_min_words": 5,             # ASSUMED: shorter than 5 words is a label, not a reason
+    "small_nested_lines": 5,        # spec EC-07
+    "changed_date_tolerance_days": 1,  # spec EC-09: time zones and rebases
+    "inherit_doc_methods": ["applies", "detect", "detect_change"],  # overrides of a documented base method
+    "author_alias": {},             # git author → name written in CHANGED; key may be "sha256:<16 hex>" of the name
+    "private_test_paths": [],       # tests kept off the public repo: TEST pointers there cannot be verified in CI
+    "allowed_numbers": [0, 1, -1, 100],  # spec C2
+    "max_function_lines": 60,       # ASSUMED, spec C7 (owner to confirm)
+    "max_complexity": 10,           # ASSUMED, spec C7 (owner to confirm)
+    "long_reason_words": ["complex", "long", "phức tạp", "dài"],
+    "entropy_min_length": 20,       # spec C9
+    "entropy_bits": 4.0,            # spec C9: bits per character above which a literal looks like a key
+    "secret_name_pattern": r"(?i)(secret|token|passw|api_?key|credential|private_?key|authorization|tenant)",
+    "affects_calls": ["write", "write_text", "write_bytes", "writelines", "execute", "executemany", "commit",
+                      "urlopen", "send", "sendall", "unlink", "rmdir", "mkdir", "makedirs", "rename", "rmtree",
+                      "dump", "copyfile", "copytree", "system", "Popen", "check_call", "check_output"],
+    "affects_roots": {"subprocess": ["run", "call"], "requests": ["post", "put", "patch", "delete"],
+                      "httpx": ["post", "put", "patch", "delete"], "shutil": ["move", "copy", "copy2"]},
+    "network_calls": {"urlopen": [], "requests": ["get", "post", "put", "patch", "delete", "head", "request"],
+                      "httpx": ["get", "post", "put", "patch", "delete", "head", "request"]},
+    "commit_subject_max": 72,       # spec M1
+    "generic_subjects": ["update", "update code", "fix", "fixes", "fix bug", "wip", "misc", "changes", "minor",
+                         "tmp", "temp", "test", "sửa", "cập nhật"],
+    "commit_why_pattern": r"(?im)(\bSPEC-[A-Z0-9-]+|^\s*(why|lý do)\s*:)",
+    "tool_trace_patterns": [r"(?i)\bgenerated (with|by)\b", r"(?im)^co-authored-by:.*noreply@"],
+    "allowed_authors": [],          # spec M4; empty = not checked
+    "pr_sections": {"what": ["what", "làm gì", "summary"], "why": ["why", "vì sao", "lý do"],
+                    "test": ["how tested", "test", "kiểm"], "risk": ["risk", "rủi ro"],
+                    "rollback": ["rollback", "quay lại", "revert"]},
+    "restricted_paths": [],         # spec P10: globs; touching them needs the owner's review
+    "exclude": ["vendor/*", "*/vendor/*", "node_modules/*", "*.min.js"],  # spec EC-01
+    "non_waivable": ["C9", "M3", "S5"],
+    "weights": {"S": 3, "D": 3, "T": 3, "R": 2, "O": 2, "P": 2, "C": 1, "N": 1, "F": 1, "M": 1, "DOC": 1,
+                "W": 1},            # ASSUMED, spec A5
+    "suspect_factor": 0.5,          # ASSUMED, spec A5
+    "warn_threshold": 5,            # ASSUMED, spec A5 T_warn
+    "rules": {},                    # per rule: {"enabled": false} or {"severity": "WARN"}
+}
+
+
+def merged(base: Dict[str, Any], over: Dict[str, Any]) -> Dict[str, Any]:
+    """WHAT:       deep merge: dicts merge key by key, every other value (lists too) replaces.
+    WHY:          a repo overrides one threshold without copying the whole default.
+    RUNS WHEN:    load_config(), tests.
+    PARAMS:       base: defaults (not changed); over: the repo's settings.
+    RETURNS:      a new merged dict.
+    TEST:         tests/test_code_standard.py::test_severity_override_and_disable
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    out = copy.deepcopy(base)
+    for k, v in over.items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = merged(out[k], v)
+        else:
+            out[k] = copy.deepcopy(v)
+    return out
+
+
+def load_config(text: str) -> Dict[str, Any]:
+    """WHAT:       parses a standard.json text and merges it over the defaults.
+    WHY:          one entry point so the CLI and tests read config the same way.
+    RUNS WHEN:    CLI start.
+    PARAMS:       text: JSON text ("" = defaults only).
+    RETURNS:      the merged config.
+    RAISES:       ValueError when the JSON is invalid or not an object (the CLI reports it as ENGINE_ERROR).
+    TEST:         tests/test_code_standard.py::test_cli_exit_codes_and_measure_mode
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    data = json.loads(text) if text.strip() else {}
+    if not isinstance(data, dict):
+        raise ValueError("standard.json must be a JSON object")
+    return merged(DEFAULT_CONFIG, data)
+
+
+def name_hash(name: str) -> str:
+    """WHAT:       "sha256:" + first 16 hex chars of sha256(lowercase name).
+    WHY:          a public repo can map an author to a public handle without writing the author's name.
+    RUNS WHEN:    rules_doc.DocChanged, rules_text.M4.
+    PARAMS:       name: a git author name.
+    RETURNS:      the hash key as written in config.
+    TEST:         tests/test_code_standard.py::test_author_alias_by_hash
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    return "sha256:" + hashlib.sha256(name.strip().lower().encode("utf-8")).hexdigest()[:16]  # same width as repo hygiene list
+
+
+def alias_of(name: str, config: Dict[str, Any]) -> str:
+    """WHAT:       the name a person writes in CHANGED for this git author (alias by name or by hash, else the name).
+    WHY:          spec field 9 — "person = commit author", checked by machine.
+    RUNS WHEN:    rules_doc.DocChanged, rules_text.M4.
+    PARAMS:       name: git author name; config: merged config.
+    RETURNS:      the expected name.
+    TEST:         tests/test_code_standard.py::test_author_alias_by_hash
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    table = config.get("author_alias") or {}
+    return table.get(name) or table.get(name_hash(name)) or name

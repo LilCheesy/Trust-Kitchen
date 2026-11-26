@@ -71,6 +71,7 @@ with or without the `tk-` prefix (`/tk review-slop`, `/tk tk-limits`), runs that
 | `attack` | `tk-review-adversarial` | same as `review` | `/tk attack 42` |
 | `verify` | `tk-review-verify` | same as `review` | `/tk verify` |
 | `gate` | `tk-merge-gate` | a `facts.json` path, or nothing for the last review | `/tk gate` |
+| `standard` | `tk-code-standard` | nothing (staged changes), a base ref, or a PR body file | `/tk standard origin/main` |
 | `triage` | `tk-sec-finding-gate` | the finding | `/tk triage IDOR on /orders` |
 | `net` | `tk-verify-network` | the command to watch | `/tk net npm test` |
 | `supply` | `tk-skill-supply-chain` | the skill / plugin / MCP server | `/tk supply some-org/some-skill` |

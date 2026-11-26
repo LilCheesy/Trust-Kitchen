@@ -1,0 +1,52 @@
+# Code standard on every pull request: first proves the checker bites (a planted violation must block, clean code
+# must pass), then judges the pull request itself — its new and changed code, its commits and its description.
+# Exit codes: 0 PASS · 2 NEEDS_HUMAN · 3 BLOCK. NEEDS_HUMAN is reported as a warning, not a failure: a person decides.
+name: code-standard
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  standard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b  # v5.3.0
+        with:
+          python-version: "3.10"
+
+      - name: Checker blocks a planted violation and passes clean code
+        run: |
+          mkdir -p probe/src
+          printf 'def add(a, b):\n    return a + b\n' > probe/src/bad.py
+          printf 'diff --git a/src/bad.py b/src/bad.py\n--- a/src/bad.py\n+++ b/src/bad.py\n@@ -0,0 +1,2 @@\n+def add(a, b):\n+    return a + b\n' > bad.patch
+          printf 'diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -0,0 +1,1 @@\n+hello\n' > ok.patch
+          printf 'hello\n' > probe/README.md
+          set +e
+          python scripts/tk_code_standard.py --diff bad.patch --root probe --author ci > /dev/null; bad=$?
+          python scripts/tk_code_standard.py --diff ok.patch --root probe --author ci > /dev/null; ok=$?
+          set -e
+          echo "bad=$bad ok=$ok"; [ "$bad" -eq 3 ] && [ "$ok" -eq 0 ]
+
+      - name: Judge this pull request
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_REF: ${{ github.base_ref }}
+          TK_AUTHOR_ALIAS: ${{ vars.TK_AUTHOR_ALIAS }}
+        run: |
+          printf '%s' "$PR_BODY" > pr_body.md
+          set +e
+          python scripts/tk_code_standard.py --base "origin/$BASE_REF" --pr-body pr_body.md; code=$?
+          set -e
+          if [ "$code" -eq 2 ]; then echo "::warning::code standard: NEEDS_HUMAN (see the decision path above)"; exit 0; fi
+          exit "$code"

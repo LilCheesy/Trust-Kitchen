@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Code standard checker: judges only the new and changed code of a change, explains every finding, and gives one
+verdict from a fixed decision tree.
+
+WHAT:       Collects the change (git range, a patch file, or staged changes), the commits and the PR description,
+            runs the review engine (scripts/tk_review_engine) and prints the report (text, or JSON with --json).
+            Exit 0 PASS · 2 NEEDS_HUMAN · 3 BLOCK — the same codes as merge_gate.py. `--measure` always exits 0
+            (report only, for backtesting on history before a rule is allowed to block).
+WHY:        Code standard spec: comment blocks, commit messages and PR descriptions are checked by a machine on
+            every change, with the algorithm and the evidence printed — "the reason it is wrong" is never a guess.
+RUNS WHEN:  `python scripts/tk_code_standard.py --base origin/main [--pr-body body.md]` in CI on pull requests,
+            `--staged` before a commit, `--diff x.patch --root dir` in tests and self-checks.
+AFFECTS:    Runs read-only git commands. Prints the report. Writes nothing.
+CAUTION:    Bad arguments or an unreadable config exit 3 (BLOCK, ENGINE_ERROR): a checker that cannot run never
+            reports PASS.
+CHANGED:    2026-11-26 · LilCheesy · code standard engine · new
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import Callable, Dict, List, Optional, Tuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from tk_review_engine import engine, report  # noqa: E402 — needs the path above
+from tk_review_engine.config import load_config  # noqa: E402
+from tk_review_engine.core import Commit, Context  # noqa: E402
+
+EXIT_BLOCK = 3  # merge_gate.py: CHANGES_REQUESTED
+FIELD, RECORD = "\x1f", "\x1e"  # unit / record separators: never appear in commit text
+GIT_TIMEOUT_S = 60  # seconds per git command; a hung git is an engine error, not a pass
+LOG_FIELDS = 5  # sha, author, date, parents, message
+JSON_INDENT = 2  # spaces per level in --json output
+ALIAS_ENV = "TK_AUTHOR_ALIAS"  # JSON {git author: name written in CHANGED}; kept out of the public repo
+
+
+def git(root: Path, *args: str) -> str:
+    """WHAT:       runs one read-only git command in root and returns its stdout (UTF-8).
+    WHY:          every git call goes through one place with an argument list (no shell) and a timeout.
+    RUNS WHEN:    collect_git(), author_lookup().
+    PARAMS:       root: repository root; args: git arguments.
+    RETURNS:      stdout text.
+    RAISES:       CalledProcessError when git fails; TimeoutExpired after GIT_TIMEOUT_S — main() turns both into
+                  ENGINE_ERROR.
+    AFFECTS:      Starts a git process; reads the repository only.
+    SECURITY:     argument list, no shell; arguments come from the command line of the person or CI running it.
+    CAUTION:      Read-only commands only; never call a git command that writes from here.
+    TEST:         tests/test_code_standard.py::test_cli_git_range_on_a_real_repo
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    r = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", timeout=GIT_TIMEOUT_S, check=True)
+    return r.stdout
+
+
+def collect_git(root: Path, base: str) -> Tuple[str, List[Commit]]:
+    """WHAT:       the diff of base...HEAD and the commits of base..HEAD with their touched files.
+    WHY:          the change a PR proposes is exactly what the merge base to HEAD added.
+    RUNS WHEN:    main() with --base.
+    PARAMS:       root: repository root; base: base ref, e.g. origin/main.
+    RETURNS:      (diff text, commits oldest first).
+    TEST:         tests/test_code_standard.py::test_cli_git_range_on_a_real_repo
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    diff = git(root, "-c", "core.quotepath=off", "diff", "--no-color", "--no-ext-diff", "-M", f"{base}...HEAD")
+    log = git(root, "log", "--reverse", f"--format=%H{FIELD}%an{FIELD}%aI{FIELD}%P{FIELD}%B{RECORD}",
+              f"{base}..HEAD")
+    commits = []
+    for rec in filter(str.strip, log.split(RECORD)):
+        parts = rec.strip("\n").split(FIELD)
+        if len(parts) != LOG_FIELDS:
+            continue
+        sha, author, date, parents, msg = parts
+        subject, _, body = msg.strip().partition("\n")
+        files = git(root, "show", "--name-only", "--format=", sha).split()
+        commits.append(Commit(sha, author, date[:len("YYYY-MM-DD")], subject, body.strip(), files,
+                              len(parents.split())))
+    return diff, commits
+
+
+def author_lookup(root: Path, base: Optional[str], fallback: Tuple[str, str]) -> Callable[[str], Tuple[str, str]]:
+    """WHAT:       a function path → (author, ISO date) of the last commit in the range that touched path, or the
+                  fallback (configured user, today) for staged / patch runs.
+    WHY:          spec field 9 — CHANGED is compared with the commit that actually made the change.
+    RUNS WHEN:    main(); the returned function runs in rule DOC-CHANGED.
+    PARAMS:       root: repository root; base: base ref or None; fallback: (name, date) when git has no answer.
+    RETURNS:      the lookup function.
+    TEST:         tests/test_code_standard.py::test_cli_git_range_on_a_real_repo
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    def lookup(path: str) -> Tuple[str, str]:
+        if base is None:
+            return fallback
+        out = git(root, "log", "-1", f"--format=%an{FIELD}%aI", f"{base}..HEAD", "--", path).strip()
+        return tuple(out.split(FIELD)) if FIELD in out else fallback  # type: ignore[return-value]
+    return lookup
+
+
+def env_aliases(raw: str) -> Dict[str, str]:
+    """WHAT:       the author alias map from the TK_AUTHOR_ALIAS variable ({} when unset).
+    WHY:          spec field 9 compares CHANGED with the git author; a public repo must not name the author, so the
+                  map lives in a CI variable or the maintainer's environment.
+    RUNS WHEN:    build().
+    PARAMS:       raw: the variable's value, JSON object of strings (untrusted text).
+    RETURNS:      the map.
+    RAISES:       ValueError when the value is not a JSON object of strings (main() reports ENGINE_ERROR).
+    TEST:         tests/test_code_standard.py::test_cli_author_alias_from_environment
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    data = json.loads(raw) if raw.strip() else {}
+    if not isinstance(data, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in data.items()):
+        raise ValueError(f"{ALIAS_ENV} must be a JSON object of strings")
+    return data
+
+
+def parse_args(argv: Optional[List[str]]) -> argparse.Namespace:
+    """WHAT:       command-line options.
+    WHY:          one source change, three ways to give it (range, patch, staged).
+    RUNS WHEN:    main().
+    PARAMS:       argv: arguments (None = sys.argv).
+    RETURNS:      the parsed namespace.
+    TEST:         tests/test_code_standard.py::test_cli_exit_codes_and_measure_mode
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    ap = argparse.ArgumentParser(description="Trust Kitchen code standard checker")
+    src = ap.add_mutually_exclusive_group()
+    src.add_argument("--base", help="git base ref; checks base...HEAD and its commits")
+    src.add_argument("--diff", help="unified diff file (new file versions are read from --root)")
+    src.add_argument("--staged", action="store_true", help="check `git diff --cached` (pre-commit)")
+    ap.add_argument("--root", default=".", help="repository root (default: current folder)")
+    ap.add_argument("--config", help="standard.json (default: <root>/.trust-kitchen/standard.json if present)")
+    ap.add_argument("--pr-body", help="file with the pull request description; implies a PR review")
+    ap.add_argument("--author", help="author name for --diff / --staged runs (default: git config user.name)")
+    ap.add_argument("--today", help="run date YYYY-MM-DD (default: today; fixed in tests)")
+    ap.add_argument("--json", action="store_true", help="print the JSON report")
+    ap.add_argument("--measure", action="store_true", help="report only, always exit 0 (backtesting)")
+    ap.add_argument("--list-rules", action="store_true", help="print every rule with its algorithm and exit")
+    return ap.parse_args(argv)
+
+
+def build(a: argparse.Namespace) -> Tuple[str, Context]:
+    """WHAT:       reads config, change, commits and PR body into (diff text, context).
+    WHY:          keeps main() a short sequence; everything that can fail on input happens here.
+    RUNS WHEN:    main().
+    PARAMS:       a: parsed options.
+    RETURNS:      (diff text, run context).
+    RAISES:       OSError, ValueError, CalledProcessError, TimeoutExpired — main() reports them as ENGINE_ERROR.
+    SECURITY:     reads TK_AUTHOR_ALIAS (names, not secrets) and never prints it.
+    TEST:         tests/test_code_standard.py::test_cli_exit_codes_and_measure_mode
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    root = Path(a.root).resolve()
+    cfg_path = Path(a.config) if a.config else root / ".trust-kitchen" / "standard.json"
+    config = load_config(cfg_path.read_text(encoding="utf-8") if cfg_path.is_file() else "")
+    config["author_alias"] = {**config["author_alias"], **env_aliases(os.environ.get(ALIAS_ENV, ""))}
+    today = dt.date.fromisoformat(a.today) if a.today else dt.date.today()
+    commits: List[Commit] = []
+    if a.base:
+        diff, commits = collect_git(root, a.base)
+    elif a.staged:
+        diff = git(root, "diff", "--cached", "--no-color", "--no-ext-diff", "-M")
+    else:
+        diff = Path(a.diff).read_text(encoding="utf-8") if a.diff else ""
+    author = a.author or (git(root, "config", "user.name").strip() if not a.diff else "")
+    body = Path(a.pr_body).read_text(encoding="utf-8") if a.pr_body else None
+    ctx = Context(root, config, commits, body, a.pr_body is not None, today,
+                  author_lookup(root, a.base, (author, today.isoformat())))
+    return diff, ctx
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    """WHAT:       runs the checker and prints the report; returns the exit code of the verdict.
+    WHY:          the CLI contract for CI and hooks (see module docstring).
+    RUNS WHEN:    `python scripts/tk_code_standard.py ...`.
+    PARAMS:       argv: arguments (None = sys.argv).
+    RETURNS:      0 PASS · 2 NEEDS_HUMAN · 3 BLOCK (or engine error) · 0 always with --measure.
+    TEST:         tests/test_code_standard.py::test_cli_exit_codes_and_measure_mode
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    a = parse_args(argv)
+    if a.list_rules:
+        file_rules, change_rules = engine.all_rules(load_config(""))
+        for r in file_rules + change_rules:
+            print(f"{r.id:<13} v{r.version} {r.severity:<5} {r.certainty:<7} {r.title} — {r.algorithm}")
+        return 0
+    try:
+        diff, ctx = build(a)
+        rep = engine.review(diff, ctx)
+    except (OSError, ValueError, subprocess.SubprocessError) as e:  # cannot run = cannot pass; reported below
+        print(f"tk_code_standard: ENGINE_ERROR: {type(e).__name__}: {e}", file=sys.stderr)
+        return 0 if a.measure else EXIT_BLOCK
+    print(json.dumps(rep, indent=JSON_INDENT, ensure_ascii=False) if a.json else report.to_text(rep),
+          end="\n" if a.json else "")
+    return 0 if a.measure else rep["exit_code"]
+
+
+if __name__ == "__main__":
+    sys.exit(main())
