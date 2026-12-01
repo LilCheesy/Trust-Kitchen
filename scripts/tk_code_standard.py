@@ -99,6 +99,56 @@ def author_lookup(root: Path, base: Optional[str], fallback: Tuple[str, str]) ->
     return lookup
 
 
+def blame_lookup(root: Path, fallback: Tuple[str, str]) -> Callable[[str, int, int], Tuple[str, str]]:
+    """WHAT:       a function (path, first line, last line) → (author, ISO date) of the NEWEST of those lines by
+                  `git blame`; uncommitted lines, or a file git cannot blame, give the fallback (who runs, today).
+    WHY:          spec field 9 — a block's CHANGED must match when THAT block changed; one date per file wrongly flags
+                  untouched blocks of a file edited later in a multi-day change (found 01/12/2026).
+    RUNS WHEN:    build(); the returned function runs in rule DOC-CHANGED, once per judged block.
+    PARAMS:       root: repository root; fallback: (name, date) when git has no committed answer.
+    RETURNS:      the lookup function (results cached per call arguments).
+    CAUTION:      Read-only `git blame --line-porcelain`; a git error for one file gives the fallback, never a crash.
+    TEST:         tests/test_doc_changed_blame.py::test_cli_blame_lookup_on_a_real_repo
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 2 · new"""
+    cache: Dict[Tuple[str, int, int], Tuple[str, str]] = {}
+
+    def lookup(path: str, start: int, end: int) -> Tuple[str, str]:
+        key = (path, start, end)
+        if key not in cache:
+            cache[key] = _newest_line(root, path, start, end, fallback)
+        return cache[key]
+    return lookup
+
+
+def _newest_line(root: Path, path: str, start: int, end: int, fallback: Tuple[str, str]) -> Tuple[str, str]:
+    """WHAT:       (author, date) of the newest committed line in start..end, or the fallback when any line is not
+                  committed yet (that line is today's change) or git fails.
+    WHY:          keeps blame_lookup() small; one git call per block.
+    RUNS WHEN:    blame_lookup().
+    PARAMS:       root: repository root; path: repo-relative path; start: first line (1-based); end: last line
+                  (1-based, inclusive); fallback: (name, date).
+    RETURNS:      (author, YYYY-MM-DD).
+    TEST:         tests/test_doc_changed_blame.py::test_cli_blame_lookup_on_a_real_repo
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 2 · new"""
+    try:
+        out = git(root, "blame", "--line-porcelain", "-L", f"{start},{end}", "--", path)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return fallback
+    best, author = -1, ""
+    for line in out.splitlines():
+        if line.startswith("author ") and not line.startswith("author-"):
+            author = line[len("author "):]
+        elif line.startswith("author-time "):
+            if author == "Not Committed Yet":
+                return fallback
+            stamp = int(line.split()[1])
+            if stamp > best:
+                best, newest = stamp, author
+    if best < 0:
+        return fallback
+    return newest, dt.datetime.fromtimestamp(best, dt.timezone.utc).date().isoformat()
+
+
 def env_aliases(raw: str) -> Dict[str, str]:
     """WHAT:       the author alias map from the TK_AUTHOR_ALIAS variable ({} when unset).
     WHY:          spec field 9 compares CHANGED with the git author; a public repo must not name the author, so the
@@ -148,7 +198,8 @@ def build(a: argparse.Namespace) -> Tuple[str, Context]:
     RAISES:       OSError, ValueError, CalledProcessError, TimeoutExpired — main() reports them as ENGINE_ERROR.
     SECURITY:     reads TK_AUTHOR_ALIAS (names, not secrets) and never prints it.
     TEST:         tests/test_code_standard.py::test_cli_exit_codes_and_measure_mode
-    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
+                  2026-12-01 · LilCheesy · code standard phase 2 · edit: per-block dates through git blame"""
     root = Path(a.root).resolve()
     cfg_path = Path(a.config) if a.config else root / ".trust-kitchen" / "standard.json"
     config = load_config(cfg_path.read_text(encoding="utf-8") if cfg_path.is_file() else "")
@@ -164,7 +215,8 @@ def build(a: argparse.Namespace) -> Tuple[str, Context]:
     author = a.author or (git(root, "config", "user.name").strip() if not a.diff else "")
     body = Path(a.pr_body).read_text(encoding="utf-8") if a.pr_body else None
     ctx = Context(root, config, commits, body, a.pr_body is not None, today,
-                  author_lookup(root, a.base, (author, today.isoformat())))
+                  author_lookup(root, a.base, (author, today.isoformat())),
+                  blame=blame_lookup(root, (author, today.isoformat())))
     return diff, ctx
 
 

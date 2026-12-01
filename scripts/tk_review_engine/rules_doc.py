@@ -386,19 +386,21 @@ class DocChanged(DocRule):
                   (± tolerance) and its person is the commit author (through author_alias).
     WHY:          spec field 9: "who changed this, when" is read from the code, and git proves it.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
+                  2026-12-01 · LilCheesy · code standard phase 2 · edit: date per block from git blame when given"""
     id = "DOC-CHANGED"
     title = "CHANGED matches git date and author"
-    algorithm = "regex entries, max date, compare with git author / date"
+    algorithm = "regex entries, max date, compare with git author / date (per block via blame when available)"
 
     def detect(self, f: ChangedFile, ctx: Context) -> List[Finding]:
         out = []
-        author, date = ctx.author_of(f.path) if ctx.author_of else ("", ctx.today.isoformat())
-        expected = alias_of(author, ctx.config) if author else ""
+        file_level = ctx.author_of(f.path) if ctx.author_of else ("", ctx.today.isoformat())
         tol = dt.timedelta(days=ctx.config["changed_date_tolerance_days"])
         for d, fields in self.blocks(f, ctx):
             if _is_test_block(f, d):  # spec EC-08: tests carry WHAT + WHY only
                 continue
+            author, date = ctx.blame(f.path, d.start, d.end) if ctx.blame else file_level
+            expected = alias_of(author, ctx.config) if author else ""
             entries = CHANGED_ENTRY.findall(fields.get("changed", ""))
             if not entries:
                 out.append(self.missing(f, d, "CHANGED", "`{name}` has no `CHANGED: YYYY-MM-DD · person · task` "
@@ -473,7 +475,8 @@ def _test_problem(ctx: Context, path: str, name: str) -> Tuple[str, bool]:
     RUNS WHEN:    DocTest.detect().
     PARAMS:       ctx: run context (root, private_test_paths); path: repo-relative test file; name: test name.
     RETURNS:      (reason or "", True when the reason is proven).
-    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
+                  2026-12-01 · LilCheesy · code standard phase 2 · edit: tk-allow S8 on the parse-error text"""
     p = ctx.root / path
     if not p.is_file():
         private = any(path.startswith(x) for x in ctx.config["private_test_paths"])
@@ -482,6 +485,7 @@ def _test_problem(ctx: Context, path: str, name: str) -> Tuple[str, bool]:
     try:
         tree = ast.parse(p.read_text(encoding="utf-8"))
     except (SyntaxError, UnicodeDecodeError) as e:  # an unreadable test file is itself the finding
+        # tk-allow: S8 — the parse error goes into the review report for the author, not into an HTTP response (LilCheesy, until 2027-12-01)
         return f"test file {path} does not parse: {e}", True
     names = {n.name for n in ast.walk(tree) if isinstance(n, ps.FUNC_TYPES)}
     return ("", True) if name in names else (f"{path} has no test named {name}", True)

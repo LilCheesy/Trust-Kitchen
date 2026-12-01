@@ -161,9 +161,11 @@ class Context:
     PARAMS:       root: repo root on disk; config: merged standard config; commits: commits of the change;
                   pr_body: PR description or None when not reviewing a PR; pr_mode: True when a PR is expected;
                   today: run date; author_of: path → (author name, ISO date) of the last change to that path;
-                  diff_files: every file of the diff as parsed (deleted and binary ones too), set by engine.review().
+                  diff_files: every file of the diff as parsed (deleted and binary ones too), set by engine.review();
+                  blame: (path, first line, last line) → (author, ISO date) of the NEWEST of those lines (git blame),
+                  or None — then DOC-CHANGED falls back to author_of (one date per file).
     CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
-                  2026-12-01 · LilCheesy · code standard phase 1 · edit: diff_files for change rules (N3, T2, D)"""
+                  2026-12-01 · LilCheesy · code standard phase 2 · edit: diff_files for change rules; blame per block"""
     root: Path
     config: Dict[str, Any]
     commits: List[Commit] = field(default_factory=list)
@@ -172,6 +174,7 @@ class Context:
     today: dt.date = field(default_factory=dt.date.today)
     author_of: Optional[Callable[[str], Tuple[str, str]]] = None
     diff_files: List[Any] = field(default_factory=list)
+    blame: Optional[Callable[[str, int, int], Tuple[str, str]]] = None
 
 
 class RuleBase:

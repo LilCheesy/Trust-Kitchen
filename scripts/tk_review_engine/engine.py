@@ -18,7 +18,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-from . import decision, rules_change, rules_code, rules_data, rules_doc, rules_sec, rules_text, waivers
+from . import decision, rules_change, rules_code, rules_data, rules_doc, rules_sec, rules_taint, rules_text, waivers
 from .core import ChangedFile, Context, Finding, RuleBase, with_severity
 from .diff_model import parse_diff
 
@@ -35,11 +35,13 @@ def all_rules(config: Dict[str, Any]) -> Tuple[List[RuleBase], List[RuleBase]]:
     RETURNS:      (file rules, change rules).
     TEST:         tests/test_code_standard.py::test_cli_list_rules
     CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
-                  2026-12-01 · LilCheesy · code standard phase 1 · edit: rules S1, D1, D3, D4, N3, T2"""
+                  2026-12-01 · LilCheesy · code standard phase 2 · edit: rules S1, D1, D3, D4, N3, T2, S3, S5P-S8"""
     switches = config.get("rules") or {}
     on = lambda r: (switches.get(r.id) or {}).get("enabled", True)  # noqa: E731 — one-line filter
-    file_rules = [r() for r in rules_doc.RULES + rules_code.RULES + rules_text.RULES + rules_sec.RULES]
-    change_rules = [r() for r in rules_text.CHANGE_RULES + rules_data.CHANGE_RULES + rules_change.CHANGE_RULES]
+    file_rules = [r() for r in rules_doc.RULES + rules_code.RULES + rules_text.RULES + rules_sec.RULES
+                  + rules_taint.RULES]
+    change_rules = [r() for r in rules_text.CHANGE_RULES + rules_data.CHANGE_RULES + rules_change.CHANGE_RULES
+                    + rules_taint.CHANGE_RULES]
     return [r for r in file_rules if on(r)], [r for r in change_rules if on(r)]
 
 

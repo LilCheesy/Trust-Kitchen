@@ -28,7 +28,9 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "why_min_words": 5,             # ASSUMED: shorter than 5 words is a label, not a reason
     "small_nested_lines": 5,        # spec EC-07
     "changed_date_tolerance_days": 1,  # spec EC-09: time zones and rebases
-    "inherit_doc_methods": ["applies", "detect", "detect_change"],  # overrides of a documented base method
+    # overrides of a documented base method (2026-12-01: + the TaintRule hooks, documented once in rules_taint.TaintRule)
+    "inherit_doc_methods": ["applies", "detect", "detect_change", "source", "seeds", "sanitizers", "sinks",
+                            "certainty_of", "report"],
     "author_alias": {},             # git author → name written in CHANGED; key may be "sha256:<16 hex>" of the name
     "private_test_paths": [],       # tests kept off the public repo: TEST pointers there cannot be verified in CI
     "allowed_numbers": [0, 1, -1, 100],  # spec C2
@@ -75,6 +77,17 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "forbidden_paths": ["*.pyc", "*.pyo", "__pycache__/*", "*/__pycache__/*", "node_modules/*", "*/node_modules/*",
                         ".pytest_cache/*", "*/.pytest_cache/*", ".DS_Store", "*/.DS_Store"],  # N3
     "max_file_bytes": 1048576,      # N3: 1 MiB (spec "> 1 MB")
+    # 2026-12-01 · phase 2 taint rules (S3, S5P, S6, S7, S8)
+    "sql_exec_calls": ["execute", "executemany", "executescript", "exec_driver_sql", "text", "raw"],  # S3 sinks
+    "path_sinks": ["open", "read_text", "read_bytes", "write_text", "write_bytes", "unlink", "rmtree", "remove",
+                   "FileResponse", "send_file", "copyfile"],  # S5P sinks
+    "path_sanitizers": ["secure_filename", "safe_join", "basename", "safe_path"],  # S5P: results are clean
+    "secret_var_pattern": r"(?i)(secret|token|passw|api_?key|private_?key|authorization|credential)",  # S6 sources
+    "secret_var_exclude": r"(?i)(_id|_version|_count|_type|_ttl|_len|_name|_url|_at|_path|_file|_expires?)$",
+    "secret_sanitizers": ["mask", "redact", "mask_secret", "hash", "sha256", "hexdigest", "len"],  # S6
+    "html_escape_funcs": ["escapeHtml", "escape", "DOMPurify.sanitize", "sanitize"],  # S7
+    "taint_pass_calls": ["str", "repr", "format", "dumps", "strip", "lower", "upper", "encode", "decode", "join",
+                         "replace", "split", "get"],  # S6: calls whose result still carries the secret
 }
 
 
