@@ -160,8 +160,10 @@ class Context:
     RUNS WHEN:    built once per run by the CLI or by tests.
     PARAMS:       root: repo root on disk; config: merged standard config; commits: commits of the change;
                   pr_body: PR description or None when not reviewing a PR; pr_mode: True when a PR is expected;
-                  today: run date; author_of: path → (author name, ISO date) of the last change to that path.
-    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+                  today: run date; author_of: path → (author name, ISO date) of the last change to that path;
+                  diff_files: every file of the diff as parsed (deleted and binary ones too), set by engine.review().
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
+                  2026-12-01 · LilCheesy · code standard phase 1 · edit: diff_files for change rules (N3, T2, D)"""
     root: Path
     config: Dict[str, Any]
     commits: List[Commit] = field(default_factory=list)
@@ -169,6 +171,7 @@ class Context:
     pr_mode: bool = False
     today: dt.date = field(default_factory=dt.date.today)
     author_of: Optional[Callable[[str], Tuple[str, str]]] = None
+    diff_files: List[Any] = field(default_factory=list)
 
 
 class RuleBase:

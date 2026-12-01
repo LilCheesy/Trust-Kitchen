@@ -18,7 +18,7 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-from . import decision, rules_code, rules_doc, rules_text, waivers
+from . import decision, rules_change, rules_code, rules_data, rules_doc, rules_sec, rules_text, waivers
 from .core import ChangedFile, Context, Finding, RuleBase, with_severity
 from .diff_model import parse_diff
 
@@ -34,11 +34,12 @@ def all_rules(config: Dict[str, Any]) -> Tuple[List[RuleBase], List[RuleBase]]:
     PARAMS:       config: merged config (rules.<id>.enabled).
     RETURNS:      (file rules, change rules).
     TEST:         tests/test_code_standard.py::test_cli_list_rules
-    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
+                  2026-12-01 · LilCheesy · code standard phase 1 · edit: rules S1, D1, D3, D4, N3, T2"""
     switches = config.get("rules") or {}
     on = lambda r: (switches.get(r.id) or {}).get("enabled", True)  # noqa: E731 — one-line filter
-    file_rules = [r() for r in rules_doc.RULES + rules_code.RULES + rules_text.RULES]
-    change_rules = [r() for r in rules_text.CHANGE_RULES]
+    file_rules = [r() for r in rules_doc.RULES + rules_code.RULES + rules_text.RULES + rules_sec.RULES]
+    change_rules = [r() for r in rules_text.CHANGE_RULES + rules_data.CHANGE_RULES + rules_change.CHANGE_RULES]
     return [r for r in file_rules if on(r)], [r for r in change_rules if on(r)]
 
 
@@ -145,9 +146,12 @@ def review(diff_text: str, ctx: Context) -> Dict[str, Any]:
     RUNS WHEN:    CLI and tests.
     PARAMS:       diff_text: unified diff of the change; ctx: run context.
     RETURNS:      the report dict (see module docstring).
+    AFFECTS:      sets ctx.diff_files (every parsed file of the diff) for the change rules.
     TEST:         tests/test_code_standard.py::test_good_function_passes
-    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
+                  2026-12-01 · LilCheesy · code standard phase 1 · edit: ctx.diff_files for N3 / T2 / D rules"""
     cfg = ctx.config
+    ctx.diff_files = parse_diff(diff_text)
     files, cov = load_files(diff_text, ctx.root, cfg)
     file_rules, change_rules = all_rules(cfg)
     rules = file_rules + change_rules

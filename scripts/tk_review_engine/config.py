@@ -62,6 +62,19 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "suspect_factor": 0.5,          # ASSUMED, spec A5
     "warn_threshold": 5,            # ASSUMED, spec A5 T_warn
     "rules": {},                    # per rule: {"enabled": false} or {"severity": "WARN"}
+    # 2026-12-01 · phase 1 rules (S1, D1, D3, D4, N3, T2) — repo-specific lists live in standard.json
+    "auth_calls": ["require_permission", "require_role", "require_scope", "require_user", "check_permission",
+                   "authorize", "build_ctx", "get_current_user", "verify_token"],  # S1: calls that check permission
+    "route_methods": ["get", "post", "put", "patch", "delete", "api_route", "route"],  # S1: route decorators
+    "public_routes": [],            # S1: path globs that are public on purpose (health, login)
+    "s1_sinks": ["execute", "executemany", "executescript", "commit", "add", "add_all", "delete", "merge", "insert",
+                 "update", "bulk_save_objects", "write", "write_text"],  # S1: calls that write data
+    "schema_sources": {},           # D1/D3: {"sqlite": [globs], "postgres": [globs], "orm": [globs]}
+    "seed_sources": {},             # D4: {"sqlite": [globs], "postgres": [globs]}
+    "tenant_column": "tenant_id",   # D3
+    "forbidden_paths": ["*.pyc", "*.pyo", "__pycache__/*", "*/__pycache__/*", "node_modules/*", "*/node_modules/*",
+                        ".pytest_cache/*", "*/.pytest_cache/*", ".DS_Store", "*/.DS_Store"],  # N3
+    "max_file_bytes": 1048576,      # N3: 1 MiB (spec "> 1 MB")
 }
 
 
