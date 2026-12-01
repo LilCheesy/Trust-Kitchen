@@ -88,6 +88,11 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "html_escape_funcs": ["escapeHtml", "escape", "DOMPurify.sanitize", "sanitize"],  # S7
     "taint_pass_calls": ["str", "repr", "format", "dumps", "strip", "lower", "upper", "encode", "decode", "join",
                          "replace", "split", "get"],  # S6: calls whose result still carries the secret
+    # 2026-12-01 · phase 3a (S2, S10, D2, D6, D7, R4, R2)
+    "fail_closed_flag_pattern": r"(?i)^(ALLOW|DISABLE|SKIP)_\w+$",  # S10
+    "migration_note_pattern": r"(?i)\b(migration|migrate|di trú|di chuyển dữ liệu)\b",  # D2: PR note for dropped columns
+    "resource_openers": ["open", "connect", "socket", "urlopen", "create_connection"],  # R4
+    "money_name_pattern": r"(?i)(usd|vnd|eur|cost|price|fee|money|invoice|amount)",  # R2
 }
 
 
