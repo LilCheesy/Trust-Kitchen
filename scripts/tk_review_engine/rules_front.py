@@ -14,6 +14,7 @@ CHANGED:    2026-12-03 · LilCheesy · code standard phase 3b · new
 """
 from __future__ import annotations
 
+import fnmatch
 import re
 from pathlib import PurePosixPath
 from typing import List, Optional, Tuple
@@ -39,11 +40,12 @@ def _frontend(d: FileDiff, ctx: Context) -> bool:
     RUNS WHEN:    every rule here, per file.
     PARAMS:       d: file diff; ctx: run context.
     RETURNS:      bool.
-    TEST:         tests/test_review_rules_phase3b.py::test_f3_quiet_in_tests_docs_and_python
-    CHANGED:      2026-12-03 · LilCheesy · code standard phase 3b · new"""
+    TEST:         tests/test_review_rules_phase3b.py::test_f_rules_skip_docs_pages
+    CHANGED:      2026-12-03 · LilCheesy · code standard phase 3b · new · docs pages excluded (frontend_exclude, backtest)"""
     suffix = PurePosixPath(d.path).suffix.lower()
+    docs = any(fnmatch.fnmatch(d.path, g) for g in ctx.config["frontend_exclude"])  # reports are not shipped UI
     return d.status != "deleted" and suffix in ctx.config["frontend_suffixes"] and not _is_test(d.path) \
-        and not _excluded(d.path, ctx)
+        and not _excluded(d.path, ctx) and not docs
 
 
 class AccessibleControl(ChangeRule):

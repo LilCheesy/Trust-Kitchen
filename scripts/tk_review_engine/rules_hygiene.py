@@ -32,7 +32,7 @@ from .rules_data import _files, _read
 from .rules_text import ChangeRule
 
 CAP_WORDS = re.compile(r"^_*[A-Z][A-Za-z0-9]*$")
-LOWER = re.compile(r"^_*[a-z][a-z0-9_]*$|^__[a-z][a-z0-9_]*__$")
+LOWER = re.compile(r"^_*[a-z][a-z0-9_]*$|^__[a-z][a-z0-9_]*__$|^_+$")  # `_` / `__` = throwaway (backtest 03/12)
 UPPER = re.compile(r"^_*[A-Z][A-Z0-9_]*$")
 AMBIGUOUS = ("l", "O", "I")  # PEP 8 "Names to Avoid" / pycodestyle E741
 REQ_LINE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)(\[[^\]]*\])?\s*([^#]*)")

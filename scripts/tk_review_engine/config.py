@@ -127,6 +127,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
                              "personal data": ["personal data", "dữ liệu cá nhân", "pii"]},  # P8
     "done_claim_pattern": r"(?i)(done|xong|✅|completed|hoàn thành)",  # P9
     "evidence_level_pattern": r"(?i)(level|mức)\s*[0-5]",  # P9: the owner's evidence scale 0–5
+    "frontend_exclude": ["docs/*", "*/docs/*"],  # F rules: reports / docs pages are not shipped UI
     "approval_words": ["push"],     # action guard: the owner's word that allows a push
 }
 
