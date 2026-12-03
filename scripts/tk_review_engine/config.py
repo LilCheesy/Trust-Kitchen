@@ -93,6 +93,23 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "migration_note_pattern": r"(?i)\b(migration|migrate|di trú|di chuyển dữ liệu)\b",  # D2: PR note for dropped columns
     "resource_openers": ["open", "connect", "socket", "urlopen", "create_connection"],  # R4
     "money_name_pattern": r"(?i)(usd|vnd|eur|cost|price|fee|money|invoice|amount)",  # R2
+    # 2026-12-01 · phase 3b (N1, N4, T1, T4, O2, O3, F1, F3, F4) — each rule names its public standard
+    "naming_ignore": ["setUp", "tearDown", "setUpClass", "tearDownClass", "setUpModule", "tearDownModule",
+                      "asyncSetUp", "asyncTearDown", "setUpTestData", "maxDiff", "longMessage", "visit_*"],  # N1:
+    # pep8-naming default ignore-names, + ast.NodeVisitor's visit_<NodeName> methods
+    "bom_suffixes": [".py", ".sh", ".js", ".mjs", ".ts"],  # N4: code files that must not start with a BOM
+    "test_sleep_max_s": 1,          # T4: spec "sleep cố định > 1 s"
+    "test_mock_markers": ["monkeypatch", "mock", "responses", "respx", "httpretty", "vcr", "freeze_time",
+                          "time_machine"],  # T4: a test file using one of these is treated as mocked
+    "clock_calls": ["datetime.now", "datetime.utcnow", "date.today", "time.time"],  # T4
+    "license_allowlist": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "PSF-2.0", "Python-2.0",
+                          "MPL-2.0", "Unlicense", "0BSD", "Zlib", "CC0-1.0"],  # O2: SPDX ids; owner can change
+    "known_licenses": {},           # O2: {package: SPDX expression}; unknown = SUSPECT, a person checks
+    "lock_files": {"npm": ["package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "pnpm-lock.yaml"],
+                   "python": ["poetry.lock", "uv.lock", "pdm.lock", "Pipfile.lock"]},  # O2
+    "env_doc_globs": ["README*", "**/README*", ".env.example", "**/.env.example", ".env.sample", "**/.env.sample"],
+    "env_ignore": ["PATH", "HOME", "USER", "CI", "PYTHONPATH", "TZ", "LANG", "GITHUB_*", "RUNNER_*"],  # O3
+    "frontend_suffixes": [".html", ".htm", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".vue", ".svelte"],  # F
 }
 
 

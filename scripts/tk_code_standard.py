@@ -227,12 +227,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     PARAMS:       argv: arguments (None = sys.argv).
     RETURNS:      0 PASS · 2 NEEDS_HUMAN · 3 BLOCK (or engine error) · 0 always with --measure.
     TEST:         tests/test_code_standard.py::test_cli_exit_codes_and_measure_mode
-    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
+                  2026-12-03 · LilCheesy · code standard phase 3b · edit: --list-rules prints the rule's standard"""
     a = parse_args(argv)
     if a.list_rules:
         file_rules, change_rules = engine.all_rules(load_config(""))
         for r in file_rules + change_rules:
-            print(f"{r.id:<13} v{r.version} {r.severity:<5} {r.certainty:<7} {r.title} — {r.algorithm}")
+            ref = f" [{r.standard}]" if r.standard else ""
+            print(f"{r.id:<13} v{r.version} {r.severity:<5} {r.certainty:<7} {r.title} — {r.algorithm}{ref}")
         return 0
     try:
         diff, ctx = build(a)

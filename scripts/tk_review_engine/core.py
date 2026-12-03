@@ -184,13 +184,16 @@ class RuleBase:
     RUNS WHEN:    subclassed in rules_*.py; instantiated by registry.all_rules().
     CAUTION:      detect() must be pure: no network, no clock, no randomness. Bump `version` on any logic change.
                   Subclasses may skip their own block on applies() / detect() (config inherit_doc_methods).
-    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+                  `standard` names the public standard the rule enforces (PEP 8, WCAG 2.2, CWE …); "" = project rule.
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
+                  2026-12-03 · LilCheesy · code standard phase 3b · edit: `standard` attribute"""
     id = "BASE"
     version = "1.0.0"
     group = "C"
     severity = BLOCK
     certainty = SURE
     algorithm = "none"
+    standard = ""
     kinds: Tuple[str, ...] = ("python",)
     waivable = True
     title = ""
