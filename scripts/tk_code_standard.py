@@ -58,6 +58,20 @@ def git(root: Path, *args: str) -> str:
     return r.stdout
 
 
+def current_branch(root: Path, a: argparse.Namespace) -> Optional[str]:
+    """WHAT:       the checked-out branch name, or None when judging a diff file (no repository state).
+    WHY:          spec M8 / M9 need the branch; kept apart so build() stays under the complexity limit (spec C7).
+    RUNS WHEN:    build().
+    PARAMS:       root: repo root; a: parsed options.
+    RETURNS:      branch name or None.
+    SECURITY:     read-only git command, argument list, no shell.
+    TEST:         tests/test_code_standard.py::test_cli_git_range_on_a_real_repo
+    CHANGED:      2026-12-03 · LilCheesy · code standard phase 3c · new"""
+    if a.diff:
+        return None
+    return git(root, "rev-parse", "--abbrev-ref", "HEAD").strip() or None
+
+
 def collect_git(root: Path, base: str) -> Tuple[str, List[Commit]]:
     """WHAT:       the diff of base...HEAD and the commits of base..HEAD with their touched files.
     WHY:          the change a PR proposes is exactly what the merge base to HEAD added.
@@ -199,7 +213,8 @@ def build(a: argparse.Namespace) -> Tuple[str, Context]:
     SECURITY:     reads TK_AUTHOR_ALIAS (names, not secrets) and never prints it.
     TEST:         tests/test_code_standard.py::test_cli_exit_codes_and_measure_mode
     CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
-                  2026-12-01 · LilCheesy · code standard phase 2 · edit: per-block dates through git blame"""
+                  2026-12-01 · LilCheesy · code standard phase 2 · edit: per-block dates through git blame
+                  2026-12-03 · LilCheesy · code standard phase 3c · edit: current branch for M8 / M9"""
     root = Path(a.root).resolve()
     cfg_path = Path(a.config) if a.config else root / ".trust-kitchen" / "standard.json"
     config = load_config(cfg_path.read_text(encoding="utf-8") if cfg_path.is_file() else "")
@@ -216,7 +231,8 @@ def build(a: argparse.Namespace) -> Tuple[str, Context]:
     body = Path(a.pr_body).read_text(encoding="utf-8") if a.pr_body else None
     ctx = Context(root, config, commits, body, a.pr_body is not None, today,
                   author_lookup(root, a.base, (author, today.isoformat())),
-                  blame=blame_lookup(root, (author, today.isoformat())))
+                  blame=blame_lookup(root, (author, today.isoformat())),
+                  branch=current_branch(root, a))
     return diff, ctx
 
 

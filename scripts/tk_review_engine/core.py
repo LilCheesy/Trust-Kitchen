@@ -163,9 +163,11 @@ class Context:
                   today: run date; author_of: path → (author name, ISO date) of the last change to that path;
                   diff_files: every file of the diff as parsed (deleted and binary ones too), set by engine.review();
                   blame: (path, first line, last line) → (author, ISO date) of the NEWEST of those lines (git blame),
-                  or None — then DOC-CHANGED falls back to author_of (one date per file).
+                  or None — then DOC-CHANGED falls back to author_of (one date per file);
+                  branch: current branch name or None (M8 / M9).
     CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
-                  2026-12-01 · LilCheesy · code standard phase 2 · edit: diff_files for change rules; blame per block"""
+                  2026-12-01 · LilCheesy · code standard phase 2 · edit: diff_files for change rules; blame per block
+                  2026-12-03 · LilCheesy · code standard phase 3c · edit: branch"""
     root: Path
     config: Dict[str, Any]
     commits: List[Commit] = field(default_factory=list)
@@ -175,6 +177,7 @@ class Context:
     author_of: Optional[Callable[[str], Tuple[str, str]]] = None
     diff_files: List[Any] = field(default_factory=list)
     blame: Optional[Callable[[str, int, int], Tuple[str, str]]] = None
+    branch: Optional[str] = None
 
 
 class RuleBase:

@@ -110,6 +110,24 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "env_doc_globs": ["README*", "**/README*", ".env.example", "**/.env.example", ".env.sample", "**/.env.sample"],
     "env_ignore": ["PATH", "HOME", "USER", "CI", "PYTHONPATH", "TZ", "LANG", "GITHUB_*", "RUNNER_*"],  # O3
     "frontend_suffixes": [".html", ".htm", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".tsx", ".vue", ".svelte"],  # F
+    # 2026-12-03 · phase 3c (M5–M9, P2–P4, P8, P9, action guard)
+    "commit_areas": {},             # M5: {area: [globs]}; empty = top-level folder is the area
+    "commit_areas_ignore": ["tests", "test", "docs"],  # M5: tests and docs travel with any change
+    "m5_max_areas": 3,              # ASSUMED, spec M5 "≥ 3 vùng"
+    "m6_min_format_files": 3,       # ASSUMED: "hàng loạt" = at least 3 reformatted files
+    "commit_language": None,        # M7: "en" / "vi"; None = not checked
+    "m7_min_words": 2,              # M7: one-word subjects are not judged
+    "protected_branches": ["main", "master", "develop"],  # M8, action guard
+    "branch_pattern": None,         # M9: regex, e.g. "^[a-z]+-[a-z0-9-]+$"; None = not checked
+    "pr_media_pattern": r"(?i)(!\[[^\]]*\]\(|\.(png|jpe?g|gif|webp|mp4|webm|mov)|user-attachments)",  # P2
+    "pr_max_lines": 600,            # P3: spec "mặc định 600 dòng đổi"
+    "pr_large_reason_pattern": r"(?i)(why large|vì sao lớn|large because|lý do lớn|cannot be split|không chia được)",
+    "pr_old_data_pattern": r"(?i)(existing rows|old data|dữ liệu cũ|backfill|no existing rows)",  # P4
+    "pr_required_sections": {"security": ["security", "bảo mật"],
+                             "personal data": ["personal data", "dữ liệu cá nhân", "pii"]},  # P8
+    "done_claim_pattern": r"(?i)(done|xong|✅|completed|hoàn thành)",  # P9
+    "evidence_level_pattern": r"(?i)(level|mức)\s*[0-5]",  # P9: the owner's evidence scale 0–5
+    "approval_words": ["push"],     # action guard: the owner's word that allows a push
 }
 
 
