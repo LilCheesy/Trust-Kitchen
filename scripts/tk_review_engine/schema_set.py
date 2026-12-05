@@ -27,6 +27,9 @@ ADD_COL = re.compile(r"ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?[\"`]?(\w+)[\"`]?\s+AD
 RLS = re.compile(r"ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?[\"`]?(\w+)[\"`]?\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY"
                  r"|CREATE\s+POLICY\s+\w+\s+ON\s+[\"`]?(\w+)", re.I)
 INSERT = re.compile(r"INSERT\s+(?:OR\s+\w+\s+)?INTO\s+[\"`]?(\w+)", re.I)
+SQL_COMMENT = re.compile(r"--[^\n]*")
+ARRAY_LOOP = re.compile(r"FOREACH\s+\w+\s+IN\s+ARRAY\s+ARRAY\s*\[(?P<names>.*?)\]\s*LOOP(?P<body>.*?)END\s+LOOP",
+                        re.I | re.S)  # PL/pgSQL loop over table names (PR review 05/12/2026)
 NOT_COLUMNS = ("primary", "foreign", "unique", "check", "constraint", "key", "index")
 COLUMN_CALLS = ("Column", "mapped_column")
 
@@ -71,6 +74,18 @@ def _split_top(body: str) -> Iterator[Tuple[int, str]]:
             start = i + 1
 
 
+def _blank_comments(text: str) -> str:
+    """WHAT:       the text with every `-- …` SQL comment replaced by spaces (same length, newlines kept).
+    WHY:          a comment is not a column, and a "(" inside one must not move the end of a CREATE TABLE body; lengths
+                  are kept so line numbers stay right (PR review 05/12/2026: `executions.chỉ` was reported as a column).
+    RUNS WHEN:    columns_from_sql(), rls_tables().
+    PARAMS:       text: SQL or Python holding SQL.
+    RETURNS:      the masked text.
+    TEST:         tests/test_review_rules_phase1.py::test_schema_set_ignores_sql_comments
+    CHANGED:      2026-12-05 · LilCheesy · code standard PR review fixes · new"""
+    return SQL_COMMENT.sub(lambda m: " " * len(m.group(0)), text)
+
+
 def columns_from_sql(text: str) -> Columns:
     """WHAT:       {table: {column: line}} from CREATE TABLE bodies and ALTER TABLE … ADD COLUMN statements.
     WHY:          spec D1 — one side of the symmetric difference.
@@ -78,7 +93,9 @@ def columns_from_sql(text: str) -> Columns:
     PARAMS:       text: SQL, or Python holding SQL in strings.
     RETURNS:      the column map (table-level constraints are not columns).
     TEST:         tests/test_review_rules_phase1.py::test_schema_set_parses_sql_and_orm
-    CHANGED:      2026-12-01 · LilCheesy · code standard phase 1 · new"""
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 1 · new
+                  2026-12-05 · LilCheesy · code standard PR review fixes · edit: SQL comments ignored"""
+    text = _blank_comments(text)
     out: Columns = {}
     for m in CREATE.finditer(text):
         table = m.group(1).lower()
@@ -167,8 +184,14 @@ def rls_tables(text: str) -> Dict[str, int]:
     PARAMS:       text: SQL or Python holding SQL.
     RETURNS:      the table map.
     TEST:         tests/test_review_rules_phase1.py::test_d3_tenant_table_without_rls_blocks
-    CHANGED:      2026-12-01 · LilCheesy · code standard phase 1 · new"""
-    return {(m.group(1) or m.group(2)).lower(): _line_of(text, m.start()) for m in RLS.finditer(text)}
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 1 · new
+                  2026-12-05 · LilCheesy · code standard PR review fixes · edit: FOREACH … IN ARRAY loop form"""
+    text = _blank_comments(text)
+    out = {(m.group(1) or m.group(2)).lower(): _line_of(text, m.start()) for m in RLS.finditer(text)}
+    for m in ARRAY_LOOP.finditer(text):
+        if re.search(r"ENABLE\s+ROW\s+LEVEL\s+SECURITY", m.group("body"), re.I):
+            out.update({t.lower(): _line_of(text, m.start()) for t in re.findall(r"'(\w+)'", m.group("names"))})
+    return out
 
 
 def seeded_tables(text: str) -> Dict[str, int]:
