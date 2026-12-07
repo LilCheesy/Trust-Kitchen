@@ -2,13 +2,14 @@
 """SARIF 2.1.0 export: the three Trust Kitchen result sources in one file that code-scanning tools can read.
 
 WHAT:       Reads the JSON Trust Kitchen already prints — the code standard report (`tk_code_standard.py --json`), the
-            diff scan (`tk_scan.py`) and the review findings (`findings.json` of tk-review) — and writes one SARIF
-            2.1.0 log with one run per source. Rules carry their algorithm, CWE tags and, where a matching CodeQL query
+            diff scan (`tk_scan.py`), the review findings (`findings.json` of tk-review) and the criteria report of a
+            change (`tk_spec_check.py pr`) — and writes one SARIF 2.1.0 log with one run per source. Rules carry their algorithm, CWE tags and, where a matching CodeQL query
             exists, its security-severity; evidence chains become code flows; accepted tk-allow exceptions become
             suppressed results; engine errors and unchecked files make the run "not successful".
 WHY:        Code standard spec STD-002 G3 (approved 07/12/2026): results must show up in code-scanning views and be
             usable as evidence by other tools, in the standard format instead of a Trust Kitchen-only JSON.
-RUNS WHEN:  `python scripts/tk_sarif.py --standard report.json [--scan scan.json] [--review findings.json] -o out.sarif`,
+RUNS WHEN:  `python scripts/tk_sarif.py --standard report.json [--scan scan.json] [--review findings.json]
+            [--spec criteria.json] -o out.sarif`,
             after the checkers ran (CI step or by hand). Exit 0 written · 2 no input, unreadable or malformed input
             (nothing written).
 AFFECTS:    Writes the output file only (through a temporary file, so a failed run never leaves half a file).
@@ -17,7 +18,10 @@ CAUTION:    The code standard report drops findings covered by a valid tk-allow;
             engine reported as covering nothing (rule W) get no suppressed result. security-severity numbers are
             CodeQL's (read at commit 244584034808), not Trust Kitchen's own measurement; review findings get none.
             Model-made review findings keep their skill name in properties.source — they are not proofs.
+            Spec run: only problems (error) and code without a test (note) become results; statuses are counted
+            in run properties; a spec the change names but the repo lacks makes the run "not successful".
 CHANGED:    2026-12-07 · LilCheesy · code standard SARIF export · new
+            2026-12-07 · LilCheesy · PR vs spec criteria · spec run (spec STD-002 G5, owner decision Q12)
 """
 from __future__ import annotations
 
@@ -29,6 +33,7 @@ import re
 import sys
 import tempfile
 from pathlib import Path
+from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -68,6 +73,15 @@ STANDARD_LEVEL = {("BLOCK", "SURE"): "error", ("BLOCK", "SUSPECT"): "warning", (
                   ("WARN", "SUSPECT"): "note"}
 FINDING_LEVEL = {"BLOCKER": "error", "MAJOR": "warning", "MINOR": "note", "NIT": "note"}
 LOWER = {"error": "warning", "warning": "note", "note": "note"}
+# spec run rules (spec STD-002 G5): id -> (level, short, full)
+SPEC_RULES = {
+    "spec/ticked-without-test": ("error", "Criterion ticked without a test",
+                                 "The change ticks an acceptance criterion that no test file carries a tag for."),
+    "spec/unknown-criterion": ("error", "Tag points at a missing criterion",
+                               "A tag added by the change names a criterion the spec does not have."),
+    "spec/code-without-test": ("note", "Criterion changed without a test",
+                               "The change touches code tagged with the criterion but no test tagged with it."),
+}
 
 
 def _digest(*parts: str) -> str:
@@ -323,19 +337,71 @@ def finding_run(data: Dict[str, Any], kind: str, name: str) -> Dict[str, Any]:
             "invocations": [{"executionSuccessful": True}], "results": results, "properties": extra}
 
 
+def _spec_result(rules: _Rules, rid: str, file: str, line: int, text: str, key: str) -> Dict[str, Any]:
+    """WHAT:       one spec-run result for rule `rid` at file:line.
+    WHY:          spec STD-002 G5-07.
+    RUNS WHEN:    spec_run(), per problem / code-only criterion.
+    PARAMS:       rules: the run's descriptors; rid: key of SPEC_RULES; file: repo-relative path; line: 1-based
+                  line; text: message; key: stable text for the fingerprint (spec#criterion).
+    RETURNS:      result dict.
+    TEST:         tests/test_sarif.py::test_spec_run_levels_places_and_unchecked_specs
+    CHANGED:      2026-12-07 · LilCheesy · PR vs spec criteria · new"""
+    level, short, full = SPEC_RULES[rid]
+    idx = rules.add(rid, short, full, f"{full} Tag the test (`@spec: SPEC-...#AC-nn`) or fix the tag.", ["spec"])
+    return {"ruleId": rid, "ruleIndex": idx, "level": level, "message": {"text": text},
+            "locations": [_location(file, line)], "partialFingerprints": {FINGERPRINT: _digest(rid, file, key)}}
+
+
+def spec_run(report: Dict[str, Any]) -> Dict[str, Any]:
+    """WHAT:       the SARIF run of a `tk_spec_check.py pr` report: ticked-without-test and new wrong tags as errors,
+                  code changed without a test as notes; statuses counted in properties.
+    WHY:          spec STD-002 G5-07 (owner decision Q12); untouched criteria are not results (Q10: not an error).
+    RUNS WHEN:    to_sarif() with a spec report.
+    PARAMS:       report: dict printed by `tk_spec_check.py pr`.
+    RETURNS:      run dict; executionSuccessful false when anything was not checked (spec missing, git failed).
+    RAISES:       KeyError on a report without the expected keys (caught by main as bad input).
+    TEST:         tests/test_sarif.py::test_spec_run_levels_places_and_unchecked_specs
+    CHANGED:      2026-12-07 · LilCheesy · PR vs spec criteria · new"""
+    rules, results, statuses = _Rules(), [], Counter()
+    for s in report["specs"]:
+        for c in s["criteria"]:
+            statuses[c["status"]] += 1
+            key = f"{s['spec']}#{c['id']}"
+            if "TICKED_NO_TEST" in c["problems"]:
+                results.append(_spec_result(rules, "spec/ticked-without-test", s["path"], c["line"],
+                                            f"{key} is ticked in this change but no test file carries its tag.", key))
+            if c["status"] == "CODE_ONLY":
+                places = ", ".join(f"{e['file']}:{e['line']}" for e in c["code"])
+                results.append(_spec_result(rules, "spec/code-without-test", s["path"], c["line"],
+                                            f"{key}: code changed ({places}) without a tagged test.", key))
+        for t in s["unknown_tags"]:
+            if t["in_pr"]:
+                results.append(_spec_result(rules, "spec/unknown-criterion", t["file"], t["line"],
+                                            f"Tag {s['spec']}#{t['id']} names a criterion the spec does not have.",
+                                            f"{s['spec']}#{t['id']}"))
+    notes = [{"level": "error", "message": {"text": f"not checked: {u}"}} for u in report["unchecked"]]
+    return {"tool": _driver("Trust Kitchen spec criteria", "1", rules), "automationDetails": {"id": "trust-kitchen/spec/"},
+            "originalUriBaseIds": {BASE: {"description": {"text": "repository root"}}},
+            "invocations": [{"executionSuccessful": not notes, "toolExecutionNotifications": notes}],
+            "results": results, "properties": {"statuses": dict(statuses), "exitCode": report["exit_code"],
+                                               "testsPass": "needs CI or a person"}}
+
+
 def to_sarif(standard: Optional[Dict[str, Any]] = None, scan: Optional[Dict[str, Any]] = None,
-             review: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """WHAT:       one SARIF 2.1.0 log with a run per given source, in the order standard, scan, review.
+             review: Optional[Dict[str, Any]] = None, spec: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """WHAT:       one SARIF 2.1.0 log with a run per given source, in the order standard, scan, review, spec.
     WHY:          spec STD-002 G3.
     RUNS WHEN:    main(); tests.
-    PARAMS:       standard: code standard report; scan: tk_scan output; review: tk-review findings.json (any may be
-                  None).
+    PARAMS:       standard: code standard report; scan: tk_scan output; review: tk-review findings.json;
+                  spec: tk_spec_check.py pr report (any may be None).
     RETURNS:      the log dict.
     TEST:         tests/test_sarif.py::test_log_and_rules_have_every_field_github_requires
-    CHANGED:      2026-12-07 · LilCheesy · code standard SARIF export · new"""
+    CHANGED:      2026-12-07 · LilCheesy · code standard SARIF export · new
+                  2026-12-07 · LilCheesy · PR vs spec criteria · spec run"""
     runs = [standard_run(standard)] if standard is not None else []
     runs += [finding_run(scan, "scan", "Trust Kitchen diff scan")] if scan is not None else []
     runs += [finding_run(review, "review", "Trust Kitchen review")] if review is not None else []
+    runs += [spec_run(spec)] if spec is not None else []
     return {"$schema": SCHEMA, "version": "2.1.0", "runs": runs}
 
 
@@ -388,6 +454,7 @@ def parse_args(argv: Optional[List[str]]) -> argparse.Namespace:
     ap.add_argument("--standard", help="report of tk_code_standard.py --json")
     ap.add_argument("--scan", help="output of tk_scan.py")
     ap.add_argument("--review", help="findings.json of tk-review ({\"findings\": [...]})")
+    ap.add_argument("--spec", help="report of tk_spec_check.py pr")  # CHANGED 2026-12-07: spec run (G5)
     ap.add_argument("-o", "--output", required=True, help="SARIF file to write")
     return ap.parse_args(argv)
 
@@ -399,13 +466,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     PARAMS:       argv: arguments (None = sys.argv).
     RETURNS:      0 written · 2 no / unreadable / malformed input.
     AFFECTS:      the output file.
+    RAISES:       nothing to the caller: ValueError (no source) and bad input are caught and become exit 2.
     TEST:         tests/test_sarif.py::test_cli_refuses_missing_or_bad_input
     CHANGED:      2026-12-07 · LilCheesy · code standard SARIF export · new"""
     a = parse_args(argv)
     try:
-        sources: Tuple[Optional[Dict[str, Any]], ...] = (_load(a.standard), _load(a.scan), _load(a.review))
+        sources: Tuple[Optional[Dict[str, Any]], ...] = (_load(a.standard), _load(a.scan), _load(a.review),
+                                                         _load(a.spec))  # CHANGED 2026-12-07: spec run (G5)
         if all(s is None for s in sources):
-            raise ValueError("give at least one of --standard, --scan, --review")
+            raise ValueError("give at least one of --standard, --scan, --review, --spec")
         log = to_sarif(*sources)
     except (OSError, ValueError, KeyError, TypeError) as e:  # bad input = nothing written, caller sees exit 2
         print(f"tk_sarif: {type(e).__name__}: {e}", file=sys.stderr)

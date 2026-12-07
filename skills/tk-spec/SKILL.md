@@ -77,7 +77,15 @@ Status: DRAFT | WAITING_APPROVAL | APPROVED | DONE
 
 Code and tests that implement a criterion carry a tag next to them: `@spec: SPEC-<AREA>-<nnn>#AC-01` (in a
 comment). `tk_spec_check.py anchors` then shows which files prove which criterion. It fails on a tag pointing at
-a criterion that does not exist, and on a ticked criterion that no file carries.
+a criterion that does not exist, and on a ticked criterion that no file carries. A tag may list several
+criteria (`#AC-01, AC-02`) or a range (`#AC-04..AC-07`). Criteria may be a checklist (`- [ ] AC-01`, also bold
+`**AC-01**`) or a table whose first cell is the id (`| AC-01 | ... |`; a table has no tick box).
+
+For a change, `tk_spec_check.py pr --base <default_branch> [--pr-body pr.md]` reports each criterion of every spec
+the change names (in its description, branch name, changed tagged code or changed spec file) as CODE+TEST,
+CODE_ONLY, TEST_ONLY or UNTOUCHED, with the tag places as evidence. It fails (exit 1) when the change ticks a
+criterion that no test carries, or adds a tag for a criterion the spec does not have; it exits 2 when a named spec
+is not in the repository (not checked is never clean). It never runs the tests: whether they pass is for CI.
 
 ## Example
 

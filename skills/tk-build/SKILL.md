@@ -38,7 +38,8 @@ For each step of the plan:
 5. **Checks.** Run lint, type check, and the tests for the area, then the full suite if it is affordable. Paste
    the results. With a spec, also run
    `python .trust-kitchen/scripts/tk_spec_check.py anchors <spec> --root .`. It must report no errors before you
-   tick an AC.
+   tick an AC. Before you report, run `python .trust-kitchen/scripts/tk_spec_check.py pr --base <default_branch>`
+   and paste the status of each criterion; a criterion you ticked must not come back as `TICKED_NO_TEST`.
 6. **Behaviour proof.** If the step changes behaviour that a user can see, run it for real (`tk-review-verify`).
 7. **Commit** the step on its own, with a message that says what changed and why.
 8. **Update state.** Mark the step as proven, with its evidence, in `.trust-kitchen/state.md`.
