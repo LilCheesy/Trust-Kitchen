@@ -9,6 +9,8 @@ taint worklist, destination-name check) are this project's own.
 |---|---|---|---|
 | [Bandit](https://github.com/PyCQA/bandit) (PyCQA) | Apache-2.0 | commit `cc4f8e86a50b` | Lists of dangerous calls and imports (B102, B202, B301, B303–B307, B311, B313–B320, B323, B324, B501, B506, B701, B703) as rule ideas for S11–S15, S18, S20–S22 |
 | [CodeQL](https://github.com/github/codeql) Python queries (GitHub) | MIT | commit `244584034808` | Query ideas and sink / sanitiser shapes for S11, S12, S13, S16 (full and partial SSRF), S17, S18, S19, S20, S21 |
+| [Conventional Comments](https://gitlab.com/conventionalcomments/conventionalcomments.gitlab.io) (Paul Slaughter) | CC BY 3.0 | site text, read 2026-12-07 | Label names (`issue`, `question`, `suggestion`, `nitpick`, `praise`) and the idea of decorations such as `blocking` / `non-blocking`, used by `scripts/tk_comments.py` |
+| [Google engineering practices](https://github.com/google/eng-practices) (Google) | CC BY 3.0 | commit `3bb3ec25b3b0` | The idea of marking comment severity (optional / nit) and of saying what was done well, used by `scripts/tk_comments.py` |
 
 ## Bandit — Apache License 2.0
 
@@ -46,6 +48,17 @@ IN THE SOFTWARE.
 `scripts/tk_sarif.py` gives some rules a `security-severity` score. Each score is the `@security-severity` value
 of the matching CodeQL Python query at commit `244584034808` (MIT, see above); the rule-to-query table is in that
 file. Trust Kitchen did not measure these scores itself.
+
+## Review comment labels — Creative Commons Attribution 3.0
+
+- Conventional Comments, © 2025 Paul Slaughter, licensed under CC BY 3.0.
+- Google engineering practices documentation, by Google, licensed under CC BY 3.0.
+
+Licence text: <https://creativecommons.org/licenses/by/3.0/>.
+
+Changes: no text from either work is included. Trust Kitchen uses the label names and the ideas listed in the table
+above; the mapping from severity and confidence to a label, the praise rules and all wording are Trust Kitchen's
+own.
 
 ## Weakness ids
 

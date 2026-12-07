@@ -64,6 +64,11 @@ Everything this skill writes goes to `.trust-kitchen/reviews/pr-<n>/`. Add `.tru
      - `body` = the summary;
      - `comments` = one entry per finding with confidence ≥ 3 **whose line is inside the diff**, written as
        `{"path", "line", "side": "RIGHT", "body"}`.
+   - Labels and bodies come from the machine, not from your wording:
+     `python .trust-kitchen/scripts/tk_comments.py --compare cmp.json` (re-review) or `--findings findings.json`
+     (first review), plus `--spec spec.json` (output of `tk_spec_check.py pr`) and
+     `--deterministic passed|failed`. Use each row's `body` as the inline comment body and its `praise` lines in
+     the Praise section. Do not reword a label.
    - A finding on a line outside the diff goes in the summary only.
    - At most 30 inline comments, most severe first. The rest go in the summary.
 6. **Redact.** Before anything leaves the machine, replace secrets, tokens, cookies, personal data and internal
@@ -106,8 +111,9 @@ The summary posted on the PR (and printed locally):
 |---|---|---|---|---|
 | 1 | MAJOR | `src/orders.py:42` | <why, one line> | <fix, one line> |
 
-### Worth a look (<n>)       <!-- MINOR findings, one line each -->
-### Unproven (<n>)           <!-- confidence < 3: shown, never blocking -->
+### Worth a look (<n>)       <!-- suggestion / nitpick rows, one line each, label first -->
+### Unproven (<n>)           <!-- question (non-blocking, unproven): shown, never blocking -->
+### Praise (<n>)             <!-- the praise lines of tk_comments.py, at most 3; leave the section out when there are none -->
 ### Not checked
 <what could not run, and why — never empty: say "nothing" only if everything ran>
 
@@ -117,8 +123,20 @@ The summary posted on the PR (and printed locally):
 <sub>Reviewers: <list> · deterministic: <pass/fail> · head <short sha> · Trust Kitchen</sub>
 ```
 
-Each inline comment:
-`**<SEVERITY> · <rule>** (confidence <n>/5) — <why>. Evidence: <evidence>. Fix: <fix>.`
+Each inline comment is the `body` from `tk_comments.py`:
+`**<label> (<decorations>):** <why>` then `Evidence: <evidence> · Fix: <fix> · confidence <n>/5`.
+
+| Finding | Label |
+|---|---|
+| BLOCKER / MAJOR, confidence ≥ 3 | `issue (blocking, <category>)` |
+| BLOCKER / MAJOR, confidence < 3 | `question (non-blocking, unproven, <category>)` |
+| MINOR | `suggestion (non-blocking, <category>)` |
+| NIT | `nitpick (non-blocking, <category>)` |
+| CARRIED from the last review | the same label plus `carried`, and `not re-checked since <sha>` |
+
+"blocking" is exactly what the merge gate blocks. Praise is written only from measured facts (a finding fixed
+since the last review, a criterion with code and a test, a clean deterministic layer), never invented. Label
+names follow Conventional Comments and the Google engineering practices guide (see `THIRD_PARTY_NOTICES.md`).
 
 Locally, add one line at the end: `Posted: <review URL>`, or `Not posted: draft in .trust-kitchen/reviews/pr-<n>/`.
 
