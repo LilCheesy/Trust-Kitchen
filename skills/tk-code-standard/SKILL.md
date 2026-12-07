@@ -72,7 +72,10 @@ review: it checks form and what a machine can prove; whether the code is right i
 
 The report: verdict and reason code, decision path, ruleset (engine version, number of rules, hash of the rules
 and settings), coverage (checked, unchecked, excluded, deleted files), warning score, then one paragraph per finding
-and one line per exception. The same content as JSON with `--json`.
+and one line per exception. The same content as JSON with `--json`. For code-scanning tools, turn that JSON
+into SARIF 2.1.0 with `python scripts/tk_sarif.py --standard report.json -o standard.sarif`: evidence chains become
+code flows, accepted exceptions become suppressed results, and a run with an engine error or an unchecked file is
+marked as not successful.
 
 The rules, in short (`--list-rules` prints all of them with their algorithms):
 

@@ -80,6 +80,16 @@ jobs:
           python -I -c "import json;v=json.load(open('verdict.json'));print('Verdict:',v['verdict']);[print('-',r) for r in v['reasons']+v['notes']]" | tee -a "$GITHUB_STEP_SUMMARY"
           # 3 = CHANGES_REQUESTED fails the check; 2 = NEEDS_HUMAN passes it but says so; a person still merges
           if [ "$GATE" -eq 3 ]; then exit 1; fi
+      # OPTIONAL (opt-in, off by default): show the results in code-scanning views as SARIF 2.1.0. Needs
+      # `permissions: security-events: write` on this job, and code scanning available for the repository (check
+      # your plan for private repositories). tk_sarif.py writes nothing and exits 2 when an input is missing.
+      # - name: Results as SARIF
+      #   if: always()
+      #   run: python -I "$TK/scripts/tk_sarif.py" --scan scan.json -o trust-kitchen.sarif
+      # - uses: github/codeql-action/upload-sarif@<PIN-TO-SHA>
+      #   if: always()
+      #   with:
+      #     sarif_file: trust-kitchen.sarif
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@<PIN-TO-SHA>

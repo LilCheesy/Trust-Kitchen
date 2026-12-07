@@ -73,7 +73,9 @@ only reports.
    `conflicts`, `docs_only` and `budget_exhausted`, then run
    `python .trust-kitchen/scripts/merge_gate.py facts.json --policy .trust-kitchen/policy.json`.
 7. **Record.** Write the merged findings to `findings.json` as `{"findings": [...]}`, then run
-   `python .trust-kitchen/scripts/tk_ledger.py record <pr-id> findings.json`.
+   `python .trust-kitchen/scripts/tk_ledger.py record <pr-id> findings.json`. For code-scanning tools, also
+   `python .trust-kitchen/scripts/tk_sarif.py --scan scan.json --review findings.json -o review.sarif` (SARIF
+   2.1.0; each review finding keeps its skill name, and findings below confidence 3 are one level lower).
 8. **Report** (format below).
 
 ## Output

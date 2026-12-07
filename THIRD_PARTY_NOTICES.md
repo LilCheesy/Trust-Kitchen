@@ -41,6 +41,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY
 CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 
+## SARIF export
+
+`scripts/tk_sarif.py` gives some rules a `security-severity` score. Each score is the `@security-severity` value
+of the matching CodeQL Python query at commit `244584034808` (MIT, see above); the rule-to-query table is in that
+file. Trust Kitchen did not measure these scores itself.
+
 ## Weakness ids
 
 Rule `standard` fields name CWE ids from the [CWE list](https://cwe.mitre.org/) (MITRE), used as identifiers only.
