@@ -36,7 +36,10 @@ Everything this skill writes goes to `.trust-kitchen/reviews/pr-<n>/`. Add `.tru
 ## Procedure
 
 1. **Fetch.** Read the metadata and save the diff (commands above). Note `headRefOid`: the review is for that
-   exact commit.
+   exact commit. If `.trust-kitchen/reviews/pr-<n>/head` exists, this PR was reviewed before: run
+   `python .trust-kitchen/scripts/tk_rereview.py scope --last <that sha> --head <headRefOid> --base <baseRefName>`.
+   `INCREMENTAL` lists the files changed since that review (a base-branch merge is left out); `FULL` (rebase,
+   force-push, commit not in this clone) means a full review, and its reason goes in the summary.
 2. **Freshness.** If you wrote this PR in this session, stop and hand it to a fresh agent. The author never grades
    their own work.
 3. **Trust boundary.**
@@ -47,6 +50,8 @@ Everything this skill writes goes to `.trust-kitchen/reviews/pr-<n>/`. Add `.tru
 4. **Review.** Run `tk-review` on the saved diff, with the PR title and body as the stated intent. That includes
    the deterministic layer, the reviewers chosen by what changed (in parallel, each fresh), merging the findings,
    the merge-gate verdict and the ledger record (`pr-id` = `#<n>`).
+   - On a re-review the deterministic layer still runs on the whole change; only the model reviewers read just the
+     `files` of an `INCREMENTAL` scope.
    - When a reviewer needs to run the code, check out the head into a **separate worktree**, never the user's
      working tree: `git fetch origin pull/<n>/head:tk-pr-<n>` then `git worktree add .trust-kitchen/reviews/pr-<n>/tree tk-pr-<n>`.
      Remove it afterwards: `git worktree remove --force .trust-kitchen/reviews/pr-<n>/tree` then
@@ -68,14 +73,20 @@ Everything this skill writes goes to `.trust-kitchen/reviews/pr-<n>/`. Add `.tru
    - With `--post` in the arguments, or when running in CI with posting enabled (`tk-ci`), skip the question.
    - On "edit", apply the user's changes to the draft and ask again.
    - On "no", stop. The draft stays in `.trust-kitchen/reviews/pr-<n>/`.
+   - Keep `findings.json` (all findings of this run) and write `headRefOid` to `.trust-kitchen/reviews/pr-<n>/head`
+     only after the review is posted, so the next push compares against what the PR actually shows.
 8. **Check the head again.** Run `gh pr view <n> --json headRefOid`. If it changed since step 1, the review is
    stale: say so and offer to re-run. Do not post a stale review.
 9. **Post.** `gh api repos/{owner}/{repo}/pulls/<n>/reviews --method POST --input .trust-kitchen/reviews/pr-<n>/review.json`.
    - If GitHub rejects the inline comments (HTTP 422, usually a line outside the diff), post again with
      `comments` emptied. The summary already lists every finding.
    - Report the review URL from the response.
-10. **Re-reviews.** A new push gets a new review that says what changed since the last one: fixed, still open,
-    new. Never edit or delete other people's comments.
+10. **Re-reviews.** A new push gets a new review that says what changed since the last one. Run
+    `python .trust-kitchen/scripts/tk_rereview.py compare --old <previous findings.json> --new findings.json
+    --last <previous head> --head <headRefOid> --base <baseRefName>` and put its `summary` line at the top.
+    Its `findings` (STILL_OPEN, NEW and CARRIED) go to the merge gate: a CARRIED finding is in a file nobody read
+    again and keeps its severity. Its `fixed` list is what the push fixed. Never edit or delete other people's
+    comments.
 
 ## Output
 
