@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from . import (decision, rules_change, rules_code, rules_data, rules_doc, rules_front, rules_hygiene, rules_pr,
-               rules_robust, rules_sec, rules_taint, rules_text, waivers)
+               rules_robust, rules_sec, rules_sec2, rules_taint, rules_text, waivers)
 from .core import ChangedFile, Context, Finding, RuleBase, with_severity
 from .diff_model import parse_diff
 
@@ -38,11 +38,12 @@ def all_rules(config: Dict[str, Any]) -> Tuple[List[RuleBase], List[RuleBase]]:
     CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
                   2026-12-01 · LilCheesy · code standard phase 3a · edit: phases 1-3a rule modules
                   2026-12-03 · LilCheesy · code standard phase 3b · edit: rules_hygiene, rules_front
-                  2026-12-03 · LilCheesy · code standard phase 3c · edit: rules_pr"""
+                  2026-12-03 · LilCheesy · code standard phase 3c · edit: rules_pr
+                  2026-12-07 · LilCheesy · code standard phase 4 · edit: rules_sec2 (S11-S22)"""
     switches = config.get("rules") or {}
     on = lambda r: (switches.get(r.id) or {}).get("enabled", True)  # noqa: E731 — one-line filter
     file_rules = [r() for r in rules_doc.RULES + rules_code.RULES + rules_text.RULES + rules_sec.RULES
-                  + rules_taint.RULES + rules_robust.RULES + rules_hygiene.RULES]
+                  + rules_taint.RULES + rules_robust.RULES + rules_hygiene.RULES + rules_sec2.RULES]
     change_rules = [r() for r in rules_text.CHANGE_RULES + rules_data.CHANGE_RULES + rules_change.CHANGE_RULES
                     + rules_taint.CHANGE_RULES + rules_robust.CHANGE_RULES + rules_hygiene.CHANGE_RULES
                     + rules_front.CHANGE_RULES + rules_pr.CHANGE_RULES]

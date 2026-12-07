@@ -1,0 +1,46 @@
+# Third-party notices
+
+Trust Kitchen's code review rules S11–S22 (`scripts/tk_review_engine/rules_sec2.py`) were designed after reading
+the projects below. **No source code was copied.** What was taken: which Python APIs are dangerous, which
+argument makes them safe, and the weakness ids (CWE) they map to. The detection algorithms (import resolver,
+taint worklist, destination-name check) are this project's own.
+
+| Project | Licence | Version read | What was used |
+|---|---|---|---|
+| [Bandit](https://github.com/PyCQA/bandit) (PyCQA) | Apache-2.0 | commit `cc4f8e86a50b` | Lists of dangerous calls and imports (B102, B202, B301, B303–B307, B311, B313–B320, B323, B324, B501, B506, B701, B703) as rule ideas for S11–S15, S18, S20–S22 |
+| [CodeQL](https://github.com/github/codeql) Python queries (GitHub) | MIT | commit `244584034808` | Query ideas and sink / sanitiser shapes for S11, S12, S13, S16 (full and partial SSRF), S17, S18, S19, S20, S21 |
+
+## Bandit — Apache License 2.0
+
+Copyright Hewlett-Packard Development Company, L.P. and the Bandit authors (PyCQA), as stated in the
+headers of the Bandit files read (e.g. `bandit/blacklists/calls.py`: "Copyright 2016 Hewlett-Packard Development
+Company, L.P."). Bandit ships no NOTICE file at that commit.
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance
+with the License. You may obtain a copy of the License at <http://www.apache.org/licenses/LICENSE-2.0>.
+Unless required by applicable law or agreed to in writing, software distributed under the License is
+distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+Changes: no Bandit file is included; rule ideas were re-expressed as new code.
+
+## CodeQL — MIT License
+
+Copyright (c) 2006-2025 GitHub, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+IN THE SOFTWARE.
+
+## Weakness ids
+
+Rule `standard` fields name CWE ids from the [CWE list](https://cwe.mitre.org/) (MITRE), used as identifiers only.

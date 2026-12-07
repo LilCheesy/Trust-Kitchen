@@ -81,6 +81,7 @@ The rules, in short (`--list-rules` prints all of them with their algorithms):
 | Comment block | DOC-WHAT, DOC-WHY (spec id or a real reason), DOC-RUNS, DOC-AFFECTS (side effects found in the code), DOC-PARAMS (set difference with the signature), DOC-RETURNS, DOC-RAISES (raised types listed), DOC-CAUTION, DOC-SECURITY, DOC-CHANGED (date and person match git), DOC-TEST (the test exists) |
 | Code | E-PARSE, C1 types, C2 magic numbers, C5 debug leftovers, C6 TODO owner, C7 size and McCabe complexity, C9 secrets, R1 time zones, R5 mutable defaults, R6 swallowed errors, S4 network timeouts, S5 shell strings, T3 tests assert, N2 unused imports |
 | Files | S9 required secrets in compose, O1 pinned images and non-root user |
+| Security APIs (CWE) | S11 unsafe deserialisation, S12 eval / exec, S13 TLS verification off, S14 weak hash or cipher, S15 `random` for secrets, S16 SSRF, S17 open redirect, S18 unsafe XML parser, S19 JWT without verification, S20 template escaping, S21 archive extraction without filter, S22 `tempfile.mktemp` — calls matched by full name through the imports; user input that reaches them blocks with the chain source → sink (ideas from Bandit and CodeQL, see `THIRD_PARTY_NOTICES.md`) |
 | History | M1 commit subject, M2 reason or spec, M3 no tool trailers, M4 known authors, P1 PR sections |
 
 ## Rules

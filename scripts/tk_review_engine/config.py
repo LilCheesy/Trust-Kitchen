@@ -9,6 +9,9 @@ AFFECTS:    Nothing on disk.
 CAUTION:    Values marked ASSUMED are proposals, not measured; they wait for the history backtest (spec AC-19)
             before anyone calls them right. standard.json is a restricted path: changing it needs the owner.
 CHANGED:    2026-11-26 · LilCheesy · code standard engine · new
+            2026-12-07 · LilCheesy · code standard phase 4 · edit: S11–S22 API lists (full dotted names, used by
+            rules_sec2.py through imports.qualname); crypto_secret_pattern is separate from secret_name_pattern
+            because the latter also matches "tenant", which is not a secret for hashing / random (spec STD-002 G1)
 """
 from __future__ import annotations
 
@@ -28,9 +31,10 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "why_min_words": 5,             # ASSUMED: shorter than 5 words is a label, not a reason
     "small_nested_lines": 5,        # spec EC-07
     "changed_date_tolerance_days": 1,  # spec EC-09: time zones and rebases
-    # overrides of a documented base method (2026-12-01: + the TaintRule hooks, documented once in rules_taint.TaintRule)
+    # overrides of a documented base method (2026-12-01: + the TaintRule hooks, documented once in rules_taint.TaintRule;
+    # 2026-12-07: + the phase 4 hooks check / match / sink_args / plain / on_taint, documented once in rules_sec2)
     "inherit_doc_methods": ["applies", "detect", "detect_change", "source", "seeds", "sanitizers", "sinks",
-                            "certainty_of", "report"],
+                            "certainty_of", "report", "check", "match", "sink_args", "plain", "on_taint"],
     "author_alias": {},             # git author → name written in CHANGED; key may be "sha256:<16 hex>" of the name
     "private_test_paths": [],       # tests kept off the public repo: TEST pointers there cannot be verified in CI
     "allowed_numbers": [0, 1, -1, 100],  # spec C2
@@ -129,6 +133,47 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "evidence_level_pattern": r"(?i)(level|mức)\s*[0-5]",  # P9: the owner's evidence scale 0–5
     "frontend_exclude": ["docs/*", "*/docs/*"],  # F rules: reports / docs pages are not shipped UI
     "approval_words": ["push"],     # action guard: the owner's word that allows a push
+    # 2026-12-07 · phase 4 (S11–S22, spec STD-002 G1) — API lists are full dotted names (imports.qualname)
+    "unsafe_deserializers": ["pickle.load", "pickle.loads", "pickle.Unpickler", "_pickle.load", "_pickle.loads",
+                             "cPickle.load", "cPickle.loads", "dill.load", "dill.loads", "shelve.open",
+                             "jsonpickle.decode", "marshal.load", "marshal.loads", "pandas.read_pickle",
+                             "torch.load", "yaml.load", "yaml.unsafe_load", "yaml.load_all",
+                             "yaml.unsafe_load_all"],  # S11
+    "yaml_safe_loaders": ["SafeLoader", "CSafeLoader", "BaseLoader", "CBaseLoader"],  # S11: Loader= that is safe
+    "tls_client_roots": ["requests", "httpx", "urllib3", "aiohttp"],  # S13: verify=<var> is judged only here
+    "weak_hashes": ["hashlib.md5", "hashlib.sha1", "Crypto.Hash.MD5.new", "Crypto.Hash.MD4.new", "Crypto.Hash.SHA.new",
+                    "Crypto.Hash.SHA1.new", "Cryptodome.Hash.MD5.new", "Cryptodome.Hash.SHA1.new"],  # S14
+    "weak_hash_names": ["md4", "md5", "sha1", "md5-sha1"],  # S14: hashlib.new('<name>')
+    "weak_ciphers": ["cryptography.hazmat.primitives.ciphers.modes.ECB",
+                     "cryptography.hazmat.primitives.ciphers.algorithms.ARC4",
+                     "cryptography.hazmat.primitives.ciphers.algorithms.TripleDES",
+                     "cryptography.hazmat.primitives.ciphers.algorithms.Blowfish",
+                     "cryptography.hazmat.primitives.ciphers.algorithms.IDEA",
+                     "Crypto.Cipher.DES.new", "Crypto.Cipher.DES3.new", "Crypto.Cipher.ARC4.new",
+                     "Crypto.Cipher.Blowfish.new", "Cryptodome.Cipher.DES.new", "Cryptodome.Cipher.DES3.new",
+                     "Cryptodome.Cipher.ARC4.new", "Cryptodome.Cipher.Blowfish.new"],  # S14
+    # S14 / S15: names that hold a secret. Not `_key$` (cache_key), not bare `token` plurals (NLP tokens), `otp`
+    # only as a word part (footprint). ASSUMED until the backtest (spec STD-002 EC-06).
+    "crypto_secret_pattern": r"(?i)(passw|secret|(^|_)salt($|_)|nonce|(^|_)h?t?otp($|_)|token(?!s$|iz|is)|api_?key"
+                             r"|private_?key|signing_?key|hmac_?key|enc(ryption)?_?key|aes_?key|session_?key|^key$"
+                             r"|signature|reset_?code|verif(y|ication)_?code|pin_?code)",
+    "crypto_secret_exclude": r"(?i)(_ids?|_type|_name|_url|_count|_len|_ttl|_at|_expires?|_field|_header|_param)$",
+    "random_value_calls": ["random", "randint", "randrange", "choice", "choices", "getrandbits", "randbytes",
+                           "uniform", "sample"],  # S15: random.<name> that produces a value
+    "url_sanitizers": [],           # S16: calls whose result is an allowed URL (repo-specific)
+    "redirect_calls": ["RedirectResponse", "redirect", "HttpResponseRedirect", "HttpResponsePermanentRedirect"],  # S17
+    "redirect_sanitizers": ["url_for", "reverse"],  # S17: results are internal URLs
+    "xml_unsafe_parsers": ["xml.etree.ElementTree.parse", "xml.etree.ElementTree.fromstring",
+                           "xml.etree.ElementTree.XML", "xml.etree.ElementTree.iterparse",
+                           "xml.etree.ElementTree.XMLParser", "xml.etree.cElementTree.parse",
+                           "xml.etree.cElementTree.fromstring", "xml.etree.cElementTree.XML",
+                           "xml.dom.minidom.parse", "xml.dom.minidom.parseString", "xml.dom.pulldom.parse",
+                           "xml.dom.pulldom.parseString", "xml.sax.parse", "xml.sax.parseString",
+                           "xml.sax.make_parser", "lxml.etree.parse", "lxml.etree.fromstring", "lxml.etree.XML",
+                           "lxml.etree.XMLParser"],  # S18
+    "jwt_decode_calls": ["jwt.decode", "jose.jwt.decode"],  # S19
+    "template_envs": ["jinja2.Environment", "jinja2.environment.Environment"],  # S20
+    "markup_calls": ["markupsafe.Markup", "jinja2.Markup", "flask.Markup", "django.utils.safestring.mark_safe"],
 }
 
 
