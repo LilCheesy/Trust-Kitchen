@@ -80,6 +80,7 @@ with or without the `tk-` prefix (`/tk review-slop`, `/tk tk-limits`), runs that
 | `evidence` | `tk-evidence` | the claim | `/tk evidence tests pass` |
 | `limits` | `tk-limits` | the limit | `/tk limits request timeout` |
 | `contract` | `tk-worker-contract` | the agent or worker | `/tk contract release bot` |
+| `hire` | `tk-hire` | the role skill to turn into a worker | `/tk hire tk-expediter` |
 | `retry` | `tk-error-taxonomy` | the failure | `/tk retry CI timed out` |
 | `report` | `tk-report` | none | `/tk report` |
 | `learn` | `tk-learn-rules` | nothing (uses the ledger), or the mistake | `/tk learn` |
