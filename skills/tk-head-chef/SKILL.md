@@ -43,6 +43,7 @@ Do not use it for a single small edit. Use `tk-plan` directly.
    | Expediter | review and merge |
    | Gardener | rules |
    | Runner | release and rollback |
+   | Steward | runbooks, incidents, postmortems, docs |
 
 6. **Track it.** Keep the step list in `.trust-kitchen/state.md` (via `tk-handoff`), marking each step:
    todo, doing, proven (with evidence), blocked (with reason).

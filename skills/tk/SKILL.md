@@ -68,6 +68,9 @@ with or without the `tk-` prefix (`/tk review-slop`, `/tk tk-limits`), runs that
 | `pr` | `tk-pr` | none (opens / tidies your PR) | `/tk pr` |
 | `ci` | `tk-ci` | none | `/tk ci` |
 | `release` | `tk-release` | the last release (git ref) | `/tk release v0.3.0` |
+| `runbook` | `tk-runbook` | the service or the incident | `/tk runbook payments API down` |
+| `postmortem` | `tk-postmortem` | the incident | `/tk postmortem checkout outage` |
+| `docs` | `tk-docs-drift` | nothing (whole repository) or files | `/tk docs` |
 | `review` | `tk-review` | nothing (your changes), a branch, a diff file, or a PR number / URL | `/tk review 42` |
 | `code` | `tk-review-code` | a folder, file or glob of existing code | `/tk code src/billing/` |
 | `secure` | `tk-review-security` | same as `review` | `/tk secure 42` |
@@ -97,6 +100,7 @@ with or without the `tk-` prefix (`/tk review-slop`, `/tk tk-limits`), runs that
 | `maitre` | `tk-maitre` | none (role menu) | `/tk maitre` |
 | `designer` | `tk-kitchen-designer` | none (role menu) | `/tk designer` |
 | `runner` | `tk-runner` | none (role menu) | `/tk runner` |
+| `steward` | `tk-steward` | none (role menu) | `/tk steward` |
 
 `review` with a PR number or PR URL runs `tk-review` in **PR mode**, which hands the posting step to
 `tk-review-pr`. Single-aspect reviewers have no short command; type their name, with or without `tk-`

@@ -7,6 +7,9 @@ All notable changes to Trust Kitchen are written here. The format follows
 ## [Unreleased]
 
 ### Added
+- Operations role: `tk-steward` persona, `tk-runbook`, `tk-postmortem` and `tk-docs-drift` skills,
+  `tk_ops_check.py` (runbooks and blameless postmortems) and `tk_docs_check.py` (paths, commands, flags and links
+  in every Markdown page).
 - Release role: `tk-runner` persona, `tk-release` skill and `tk_release_check.py` (changelog, version, release
   plan, rehearsed rollback or owner waiver, migrations, breaking changes); this changelog.
 - Requirements and design roles: `tk-maitre`, `tk-kitchen-designer`, `tk-requirements`, `tk-design`,
