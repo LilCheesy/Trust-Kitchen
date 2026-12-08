@@ -113,8 +113,13 @@ def _columns(header: List[str]) -> Optional[Dict[str, int]]:
     RETURNS:      {"project", "licence", "version", "use"} → index, or None.
     CHANGED:      2026-12-09 · LilCheesy · notices check · new"""
     low = [h.lower() for h in header]
-    found = {key: next((i for i, h in enumerate(low) if h in names), None) for key, names in COLUMNS.items()}
-    return None if None in found.values() else found  # type: ignore[return-value]
+    found: Dict[str, int] = {}
+    for key, names in COLUMNS.items():
+        index = next((i for i, h in enumerate(low) if h in names), None)
+        if index is None:
+            return None
+        found[key] = index
+    return found
 
 
 def _table(lines: List[str]) -> Tuple[Dict[str, int], List[Tuple[int, List[str]]], int]:
@@ -217,9 +222,9 @@ def _row(cells: List[str], cols: Dict[str, int], today: dt.date) -> Tuple[Option
         (not _read_ok(get["version"], today), "Version read needs `commit <hash>` or `read YYYY-MM-DD` (not future)"),
         (kind is None, 'What was used must say exactly one: starts with "Idea only", or contains **copied**'),
     ) if bad]
-    if problems:
+    if problems or proj is None or kind is None:  # the last two only narrow the types: problems covers them
         return None, problems
-    return {**proj, "licence": LICENCE_SUFFIX.sub("", licence), "kind": kind}, []  # type: ignore[dict-item]
+    return {**proj, "licence": LICENCE_SUFFIX.sub("", licence), "kind": kind}, []
 
 
 # --- NOT-CREDIT / NOT-TEXT / NOT-SHARE -----------------------------------------------------------------------------
