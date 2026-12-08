@@ -81,6 +81,8 @@ with or without the `tk-` prefix (`/tk review-slop`, `/tk tk-limits`), runs that
 | `triage` | `tk-sec-finding-gate` | the finding | `/tk triage IDOR on /orders` |
 | `net` | `tk-verify-network` | the command to watch | `/tk net npm test` |
 | `deps` | `tk-dependencies` | nothing (whole repository), or the advisory file | `/tk deps osv.json` |
+| `notices` | `tk-notices` | nothing (whole repository) | `/tk notices` |
+| `pack` | `tk-audit-pack` | the files to hand over, or a pack to verify | `/tk pack reports` |
 | `supply` | `tk-skill-supply-chain` | the skill / plugin / MCP server | `/tk supply some-org/some-skill` |
 | `harness` | `tk-create-verification` | none | `/tk harness` |
 | `eval` | `tk-eval` | a cases folder, or nothing | `/tk eval` |
@@ -102,6 +104,7 @@ with or without the `tk-` prefix (`/tk review-slop`, `/tk tk-limits`), runs that
 | `designer` | `tk-kitchen-designer` | none (role menu) | `/tk designer` |
 | `runner` | `tk-runner` | none (role menu) | `/tk runner` |
 | `steward` | `tk-steward` | none (role menu) | `/tk steward` |
+| `auditor` | `tk-auditor` | none (role menu) | `/tk auditor` |
 
 `review` with a PR number or PR URL runs `tk-review` in **PR mode**, which hands the posting step to
 `tk-review-pr`. Single-aspect reviewers have no short command; type their name, with or without `tk-`
@@ -177,6 +180,7 @@ Menu                                       type /tk <command> [args]
   SECURE   secure       security review           triage      triage a finding
            net          prove network egress      supply      vet a plugin / skill
            deps         packages: pin, licence, flaws
+  GOVERN   notices      credits, checked both ways    pack        evidence pack for outsiders
   LEARN    learn        repeated mistakes → checks
   ROLES    chef  cook  taster  inspector  expediter  gardener
 Any skill by name works too: /tk review-slop, /tk limits ...

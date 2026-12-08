@@ -7,6 +7,10 @@ All notable changes to Trust Kitchen are written here. The format follows
 ## [Unreleased]
 
 ### Added
+- Governance role: `tk-auditor` persona, `tk-notices` skill and `tk_notices_check.py` (credit rows, copyright
+  line and licence text for copies, licences that allow copying, and a reverse check of copyright lines, SPDX ids
+  and "copied from" URLs in the code), `tk-audit-pack` skill and `tk_audit_pack.py` (sha256 manifest tied to a
+  commit, `SHA256SUMS`, offline verify).
 - `tk-dependencies` skill and `tk_deps_check.py`: offline dependency check (pins, lockfiles, licences
   against a project policy with owner waivers, locked versions against supplied OSV advisories) and a
   CycloneDX SBOM.

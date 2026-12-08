@@ -242,6 +242,7 @@ Each role greets you with a menu of codes and routes them to the skills below.
 | `tk-kitchen-designer` | Solution architect: frames the decision, compares at least two options with trade-offs and limits, records an ADR that is superseded rather than rewritten, draws the real parts. | `DESIGN` `ADR` `LIMITS` `REVIEW` |
 | `tk-runner` | Release: takes merged work to users with a SemVer version, a changelog derived from the commits, a release plan whose rollback was rehearsed, a person's approval and a watched window; rolls back first. | `RELEASE` `GATE` `LIMITS` `CI` |
 | `tk-steward` | Operations: runbooks that work under stress, incident response (mitigate first), blameless postmortems with evidence and owned actions, documentation kept true to the code. | `RUNBOOK` `POSTMORTEM` `DOCS` `RETRY` `HANDOFF` |
+| `tk-auditor` | Governance: credits for every borrowed idea or copy, packages accounted for, claims backed by evidence, and evidence packs an outsider checks offline; the owner signs and decides. | `NOTICES` `DEPS` `PACK` `EVIDENCE` `CONTRACT` `LIMITS` |
 
 The roles map to the nine roles of a software team. Each row is also what `tk-hire` turns into a worker.
 
@@ -255,7 +256,7 @@ The roles map to the nine roles of a software team. Each row is also what `tk-hi
 | Security | `tk-inspector` | `tk-review-security`, `tk-sec-finding-gate`, `tk-verify-network`, `tk-dependencies`, `tk-skill-supply-chain` |
 | DevOps / release | `tk-runner` (release), `tk-expediter` (review and merge gate) | `tk-release`, `tk-ci`, `tk-merge-gate` |
 | Operations / knowledge | `tk-steward` (runbooks, incidents, docs), `tk-gardener` (rules) | `tk-runbook`, `tk-postmortem`, `tk-docs-drift`, `tk-learn-rules`, `tk-handoff`, `tk-error-taxonomy` |
-| Governance | none yet | `tk-worker-contract`, `tk-limits`, `tk-evidence`, `tk-hire`; licence and audit skills are next |
+| Governance | `tk-auditor` | `tk-notices`, `tk-audit-pack`, `tk-evidence`, `tk-worker-contract`, `tk-limits`, `tk-hire` |
 
 ### Foundation
 
@@ -318,6 +319,13 @@ The roles map to the nine roles of a software team. Each row is also what `tk-hi
 | `tk-verify-network` | Allowlist first, canary secret, sandboxed run with packet capture, scripted check of every destination. |
 | `tk-dependencies` | Offline dependency check: pinned or locked, declared packages in the lockfile, licences from an SBOM, the lockfile or installed metadata against the project's policy (copyleft and unknown need an owner decision), locked versions against the OSV advisories you supply; `tk_deps_check.py` blocks, counts what it could not check, and can write a CycloneDX SBOM. |
 | `tk-skill-supply-chain` | Vets third-party skills, plugins and MCP servers: pin, tripwire scan, read, list permissions, run isolated, decide. |
+
+### Governance
+
+| Skill | What it does |
+|---|---|
+| `tk-notices` | Credits every idea and copy taken from outside work: one row per source (link, holder, SPDX licence, commit or date read, idea only or copied), the copyright line and licence text for copies; `tk_notices_check.py` checks the page and, in reverse, every copyright line, SPDX id and "copied from" URL in the code. |
+| `tk-audit-pack` | Evidence for outsiders: committed or new files, no secrets, a sha256 manifest tied to the commit and a `SHA256SUMS` any `sha256sum` reads; `tk_audit_pack.py verify` catches changed, missing or extra files and files that differ from the commit; the owner signs. |
 
 ### Measure
 
