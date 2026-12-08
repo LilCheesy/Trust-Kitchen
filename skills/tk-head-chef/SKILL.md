@@ -35,11 +35,14 @@ Do not use it for a single small edit. Use `tk-plan` directly.
 
    | Role | Owns |
    |---|---|
+   | Maître d' | requirements in the asker's words |
+   | Kitchen Designer | design decisions (ADR) |
    | Sous Chef | build |
    | Taster | verify |
    | Inspector | security |
    | Expediter | review and merge |
    | Gardener | rules |
+   | Runner | release and rollback |
 
 6. **Track it.** Keep the step list in `.trust-kitchen/state.md` (via `tk-handoff`), marking each step:
    todo, doing, proven (with evidence), blocked (with reason).

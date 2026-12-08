@@ -240,6 +240,7 @@ Each role greets you with a menu of codes and routes them to the skills below.
 | `tk-gardener` | Turns repeated mistakes into machine rules and keeps session state. | `LEARN` `RULES` `HANDOFF` |
 | `tk-maitre` | Business analyst: takes the request in the asker's own words, turns it into traced requirements with open questions and graded assumptions, reads it back, checks the change against it. | `ORDER` `TRACE` `SPEC` `CHECK` |
 | `tk-kitchen-designer` | Solution architect: frames the decision, compares at least two options with trade-offs and limits, records an ADR that is superseded rather than rewritten, draws the real parts. | `DESIGN` `ADR` `LIMITS` `REVIEW` |
+| `tk-runner` | Release: takes merged work to users with a SemVer version, a changelog derived from the commits, a release plan whose rollback was rehearsed, a person's approval and a watched window; rolls back first. | `RELEASE` `GATE` `LIMITS` `CI` |
 
 The roles map to the nine roles of a software team. Each row is also what `tk-hire` turns into a worker.
 
@@ -251,7 +252,7 @@ The roles map to the nine roles of a software team. Each row is also what `tk-hi
 | Developer | `tk-sous-chef` | `tk-investigate`, `tk-build`, `tk-pr` |
 | Test / QA | `tk-taster` | `tk-review-verify`, `tk-review-tests`, `tk-create-verification`, `tk-eval` |
 | Security | `tk-inspector` | `tk-review-security`, `tk-sec-finding-gate`, `tk-verify-network`, `tk-skill-supply-chain` |
-| DevOps / release | `tk-expediter` (review and merge gate) | `tk-ci`, `tk-merge-gate`; release and rollback skills are next |
+| DevOps / release | `tk-runner` (release), `tk-expediter` (review and merge gate) | `tk-release`, `tk-ci`, `tk-merge-gate` |
 | Operations / knowledge | `tk-gardener` | `tk-learn-rules`, `tk-handoff`, `tk-error-taxonomy`; runbook and docs-drift skills are next |
 | Governance | none yet | `tk-worker-contract`, `tk-limits`, `tk-evidence`, `tk-hire`; licence and audit skills are next |
 
@@ -281,6 +282,7 @@ The roles map to the nine roles of a software team. Each row is also what `tk-hi
 | `tk-build` | Red → green → clean in small steps inside the approved files, with self-scan and the project's checks. |
 | `tk-pr` | Small logical commits and a one-minute PR body: what and why, changes, evidence, risk, rollback, not tested. |
 | `tk-ci` | Adds the deterministic review and the merge gate to CI, run with tools and policy from the base branch so a PR cannot change its own judge; pinned actions, least privilege, an optional single comment on the PR; owners dismiss false alarms with a `tk:dismiss` label; a clean, checked and verified PR reaches MERGE; proves it fails on a bad PR. |
+| `tk-release` | Version by SemVer, `CHANGELOG.md` from the commits, a release plan with steps, a deep health check, a rehearsed rollback (or the owner's waiver), a compatibility or undo line for migrations and a watch window; `tk_release_check.py` blocks a bad changelog, a version going back, an unmarked breaking change, an incomplete plan and an untried rollback. |
 | `tk-create-verification` | Creates a project `verify-<app>` skill (launch, doctor, drive, evidence, cleanup, feature map) and proves it works and can fail. |
 
 ### Review

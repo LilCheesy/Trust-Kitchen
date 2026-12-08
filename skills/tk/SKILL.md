@@ -67,6 +67,7 @@ with or without the `tk-` prefix (`/tk review-slop`, `/tk tk-limits`), runs that
 | `build` | `tk-build` | the approved plan or spec | `/tk build` |
 | `pr` | `tk-pr` | none (opens / tidies your PR) | `/tk pr` |
 | `ci` | `tk-ci` | none | `/tk ci` |
+| `release` | `tk-release` | the last release (git ref) | `/tk release v0.3.0` |
 | `review` | `tk-review` | nothing (your changes), a branch, a diff file, or a PR number / URL | `/tk review 42` |
 | `code` | `tk-review-code` | a folder, file or glob of existing code | `/tk code src/billing/` |
 | `secure` | `tk-review-security` | same as `review` | `/tk secure 42` |
@@ -95,6 +96,7 @@ with or without the `tk-` prefix (`/tk review-slop`, `/tk tk-limits`), runs that
 | `gardener` | `tk-gardener` | none (role menu) | `/tk gardener` |
 | `maitre` | `tk-maitre` | none (role menu) | `/tk maitre` |
 | `designer` | `tk-kitchen-designer` | none (role menu) | `/tk designer` |
+| `runner` | `tk-runner` | none (role menu) | `/tk runner` |
 
 `review` with a PR number or PR URL runs `tk-review` in **PR mode**, which hands the posting step to
 `tk-review-pr`. Single-aspect reviewers have no short command; type their name, with or without `tk-`
