@@ -18,6 +18,7 @@ CHANGED:    2026-11-20 · v0.1 · new
                          is not docs, --config restricted_paths, UTF-8 git output, exit 2 on scan errors
             2026-11-21 · second review: git diff ignores the PR's .gitattributes; only prose is docs; restricted_paths
                          validated (list of strings), globs and ./ accepted
+            2026-12-08 · LilCheesy · CWE and ASVS ids · edit: security findings carry `cwe` / `asvs` (spec STD-002 G7)
 """
 from __future__ import annotations
 
@@ -131,10 +132,57 @@ def _mask(s: str) -> str:
     return (s[:4] + "…" + f"({len(s)} chars)") if len(s) > 8 else "…"
 
 
+# Weakness (CWE, MITRE) and verification (OWASP ASVS 5.0.0, ids only) per security rule; spec STD-002 G7 table.
+# None = no requirement matches this check closely enough, so none is named (a wrong id misleads more than none).
+RULE_IDS: Dict[str, Tuple[str, Optional[str]]] = {
+    "secret": ("CWE-798", "v5.0.0-13.3.1"),
+    "prompt_injection": ("CWE-1427", None),
+    "dependency_change": ("CWE-1357", None),
+}
+DANGEROUS_IDS: List[Tuple[re.Pattern, str, str]] = [  # checked in order on the text DANGEROUS matched
+    (re.compile(r"shell\s*=\s*True|os\.system\(|child_process\.exec\("), "CWE-78", "v5.0.0-1.2.5"),
+    (re.compile(r"\beval\(|\bexec\("), "CWE-95", "v5.0.0-1.3.2"),
+    (re.compile(r"pickle\.loads?\(|yaml\.load\(|Marshal\.load\("), "CWE-502", "v5.0.0-1.5.2"),
+    (re.compile(r"innerHTML|dangerouslySetInnerHTML"), "CWE-79", "v5.0.0-1.2.1"),
+]
+
+
+def _ids(rule: str, evidence: str) -> Optional[Tuple[str, Optional[str]]]:
+    """WHAT:       the (CWE, ASVS or None) of a finding: by rule, and for dangerous_call by the call that matched.
+    WHY:          spec STD-002 G7-05 (owner decision Q30): one dangerous_call rule covers eval, shell, deserialisation
+                  and HTML sinks, which are different weaknesses.
+    RUNS WHEN:    _finding().
+    PARAMS:       rule: finding rule; evidence: the added line (unmasked only for dangerous_call).
+    RETURNS:      ids, or None for rules that are not security weaknesses.
+    CAUTION:      shell patterns are tried before eval/exec on purpose: `child_process.exec(` also matches `exec(`.
+    TEST:         tests/test_standards_map.py::test_tk_scan_ids_follow_the_matched_pattern
+    CHANGED:      2026-12-08 · LilCheesy · CWE and ASVS ids · new"""
+    if rule != "dangerous_call":
+        return RULE_IDS.get(rule)
+    m = DANGEROUS.search(evidence)
+    hit = m.group(0) if m else evidence
+    return next(((cwe, asvs) for pat, cwe, asvs in DANGEROUS_IDS if pat.search(hit)), None)
+
+
 def _finding(rule: str, category: str, severity: str, path: str, line: int, why: str, evidence: str, fix: str,
              encode: Optional[str]) -> Dict[str, Any]:
-    return {"rule": rule, "category": category, "severity": severity, "file": path, "line": line, "why": why,
-            "evidence": evidence[:200], "confidence": 4, "fix": fix, "encode": encode, "source": "deterministic"}
+    """WHAT:       one finding in schema/finding.schema.json shape, with `cwe` / `asvs` for security weaknesses.
+    WHY:          every check reports the same fields (tk-review merges them); ids per spec STD-002 G7.
+    RUNS WHEN:    scan(), for each hit.
+    PARAMS:       rule: slug (e.g. secret); category: schema category; severity: BLOCKER / MAJOR / MINOR / NIT;
+                  path: repo-relative file, or <diff> / <pr-description>; line: 1-based new-file line, 0 = whole;
+                  why: the harm in one sentence; evidence: the code or counts, cut to 200 characters (secrets
+                  already masked by the caller); fix: smallest remedy; encode: rule that would stop it, or None.
+    RETURNS:      finding dict; confidence 4 (ran against the real diff), source "deterministic".
+    TEST:         tests/test_tk_scan.py, tests/test_standards_map.py::test_tk_scan_ids_follow_the_matched_pattern
+    CHANGED:      2026-11-20 · v0.1 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: `cwe` / `asvs` fields"""
+    out = {"rule": rule, "category": category, "severity": severity, "file": path, "line": line, "why": why,
+           "evidence": evidence[:200], "confidence": 4, "fix": fix, "encode": encode, "source": "deterministic"}
+    ids = _ids(rule, evidence)
+    if ids:
+        out["cwe"], out["asvs"] = [ids[0]], [ids[1]] if ids[1] else []
+    return out
 
 
 TEST_NAME = re.compile(r"def (test_\w+)|func (Test\w+)\(|\b(?:it|test)\(\s*(['\"`])(.*?)\3")

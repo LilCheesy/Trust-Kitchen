@@ -180,8 +180,11 @@ class ComposeSecret(RuleBase):
                   `${NAME:?message}` (required, no default, no literal).
     WHY:          spec S9: an empty or default secret starts the service in an unsafe state without anyone noticing.
     RUNS WHEN:    engine.review(), YAML files.
-    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S9"
+    standard = "CWE-1188 (Initialization of a Resource with an Insecure Default)"
+    asvs = ("v5.0.0-13.3.1",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     group = "S"
     kinds = ("yaml",)
     title = "required secrets in compose"

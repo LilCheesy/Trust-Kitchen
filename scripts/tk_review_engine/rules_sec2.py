@@ -327,8 +327,10 @@ class UnsafeDeserialize(_TaintApiRule):
     WHY:          spec STD-002 S11 (CWE-502; Bandit B301 / B506, CodeQL py/unsafe-deserialization): loading these
                   formats runs code chosen by whoever wrote the bytes.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new"""
+    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S11"
+    asvs = ("v5.0.0-1.5.2",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     title = "no unsafe deserialisation (pickle, yaml.load without SafeLoader, torch.load without weights_only)"
     algorithm = "full-name match (import resolver) + taint (worklist): user input → data argument of a loader"
     standard = "CWE-502 (Bandit B301, B506; CodeQL py/unsafe-deserialization)"
@@ -374,8 +376,10 @@ class EvalExec(_TaintApiRule):
     """WHAT:       S12 — eval / exec / compile of anything but a constant string.
     WHY:          spec STD-002 S12 (CWE-95; Bandit B307 / B102, CodeQL py/code-injection).
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new"""
+    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S12"
+    asvs = ("v5.0.0-1.3.2",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     title = "no eval / exec / compile of non-constant code"
     algorithm = "builtin-name match (not shadowed by an import) + taint (worklist): user input → code argument"
     standard = "CWE-95 (CWE-94; Bandit B102, B307; CodeQL py/code-injection)"
@@ -410,8 +414,10 @@ class TlsOff(_ApiRule):
     RUNS WHEN:    engine.review().
     CAUTION:      verify=False literal also blocks on calls whose receiver is unknown when the method is an HTTP
                   verb (`session.get(…, verify=False)`): the literal is the proof, the client type is not needed.
-    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new"""
+    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S13"
+    asvs = ("v5.0.0-12.3.2",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     title = "TLS certificates and host names are always verified"
     algorithm = "full-name match + literal keyword / assignment check (verify, check_hostname, verify_mode)"
     standard = "CWE-295 (Bandit B501, B323; CodeQL py/request-without-cert-validation)"
@@ -461,8 +467,10 @@ class WeakCrypto(_ApiRule):
     WHY:          spec STD-002 S14 (CWE-327 / CWE-328; Bandit B303 / B304 / B305 / B324, CodeQL
                   py/weak-cryptographic-algorithm, py/weak-sensitive-data-hashing).
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new"""
+    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S14"
+    asvs = ("v5.0.0-11.4.1",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     title = "no weak hash for secrets, no weak cipher or ECB mode"
     algorithm = "full-name match + destination name (assignment / keyword / function) against crypto_secret_pattern"
     standard = "CWE-327 (CWE-328; Bandit B303, B304, B305, B324; CodeQL py/weak-sensitive-data-hashing)"
@@ -533,8 +541,10 @@ class RandomSecret(_ApiRule):
     WHY:          spec STD-002 S15 (CWE-338 / CWE-330; Bandit B311, CodeQL py/insecure-randomness): `random` is
                   predictable from a few outputs; secrets need the `secrets` module.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new"""
+    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S15"
+    asvs = ("v5.0.0-11.5.1",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     title = "secrets come from the secrets module, never from random"
     algorithm = "full-name match random.* inside an assignment / return whose destination name looks secret"
     standard = "CWE-338 (CWE-330; Bandit B311; CodeQL py/insecure-randomness)"
@@ -575,8 +585,10 @@ class Ssrf(_TaintApiRule):
                   endpoints of that host).
     WHY:          spec STD-002 S16 (CWE-918; CodeQL py/full-ssrf, py/partial-ssrf).
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new"""
+    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S16"
+    asvs = ("v5.0.0-1.3.6",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     title = "outgoing request URLs are not chosen by the user"
     algorithm = "taint (worklist): user input → URL argument of network_calls; constant scheme+host prefix → SUSPECT"
     standard = "CWE-918 (CodeQL py/full-ssrf, py/partial-ssrf)"
@@ -634,8 +646,10 @@ class OpenRedirect(_TaintApiRule):
     WHY:          spec STD-002 S17 (CWE-601; CodeQL py/url-redirection).
     RUNS WHEN:    engine.review().
     CAUTION:      The check is the engine's prefix-check rule: `if … x.startswith(…)` cleans x after the if.
-    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new"""
+    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S17"
+    asvs = ("v5.0.0-3.7.2",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     title = "redirect targets from the user are checked to be local"
     algorithm = "taint (worklist): user input → redirect call; startswith('/') checks and redirect_sanitizers clean"
     standard = "CWE-601 (CodeQL py/url-redirection)"
@@ -659,8 +673,10 @@ class UnsafeXml(_TaintApiRule):
                   defusedxml is quiet.
     WHY:          spec STD-002 S18 (CWE-611 / CWE-776; Bandit B313-B320, CodeQL py/xxe, py/xml-bomb).
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new"""
+    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S18"
+    asvs = ("v5.0.0-1.5.1",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     title = "XML from outside is parsed with defusedxml"
     algorithm = "full-name match (import resolver) + taint (worklist): user input → XML parser"
     standard = "CWE-611 (CWE-776; Bandit B313-B320; CodeQL py/xxe, py/xml-bomb)"
@@ -680,8 +696,10 @@ class JwtNoVerify(_ApiRule):
                   explicit algorithms list.
     WHY:          spec STD-002 S19 (CWE-347; CodeQL py/jwt-missing-verification).
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new"""
+    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S19"
+    asvs = ("v5.0.0-9.1.1", "v5.0.0-9.1.2")  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     title = "JWTs are decoded with signature check and a fixed algorithm list"
     algorithm = "full-name match + literal check of options / verify / algorithms keywords"
     standard = "CWE-347 (CodeQL py/jwt-missing-verification)"
@@ -726,8 +744,10 @@ class TemplateEscape(_TaintApiRule):
                   select_autoescape / True is quiet; Markup / mark_safe of user input blocks.
     WHY:          spec STD-002 S20 (CWE-79; Bandit B701 / B703, CodeQL py/jinja2/autoescape-false, py/reflective-xss).
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new"""
+    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S20"
+    asvs = ("v5.0.0-1.2.1",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     title = "templates escape HTML; user text is never marked safe"
     algorithm = "full-name match + autoescape keyword check; taint (worklist): user input → Markup / mark_safe"
     standard = "CWE-79 (Bandit B701, B703; CodeQL py/jinja2/autoescape-false, py/reflective-xss)"
@@ -765,8 +785,10 @@ class ArchiveExtract(_ApiRule):
     RUNS WHEN:    engine.review(), only in files that import tarfile or zipfile.
     CAUTION:      zipfile already drops '..' and absolute names; it still writes through links made by other tools,
                   and the spec counts it the same as tar (to measure in the backtest).
-    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new"""
+    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S21"
+    asvs = ("v5.0.0-5.3.3",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     title = "archives are extracted with a filter (no path escape)"
     algorithm = "method name extractall in a file importing tarfile / zipfile + filter / members keyword check"
     standard = "CWE-22 (Bandit B202; CodeQL py/tarslip, py/zipslip)"
@@ -792,8 +814,10 @@ class MkTemp(_ApiRule):
     """WHAT:       S22 — tempfile.mktemp().
     WHY:          spec STD-002 S22 (CWE-377; Bandit B306, CodeQL py/insecure-temporary-file).
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new"""
+    CHANGED:      2026-12-07 · LilCheesy · code standard phase 4 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S22"
+    asvs = ()  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     title = "temporary files are created with mkstemp / NamedTemporaryFile"
     algorithm = "full-name match tempfile.mktemp (import resolver)"
     standard = "CWE-377 (Bandit B306; CodeQL py/insecure-temporary-file)"

@@ -114,8 +114,11 @@ class TenantFilter(_FnRule):
     """WHAT:       S2 (see module docstring).
     WHY:          spec S2: a query on tenant data without the tenant condition returns other tenants' rows.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-01 · LilCheesy · code standard phase 3a · new"""
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 3a · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S2"
+    standard = "CWE-639 (Authorization Bypass Through User-Controlled Key)"
+    asvs = ("v5.0.0-8.2.2", "v5.0.0-8.4.1")  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     group = "S"
     severity = BLOCK
     certainty = SURE
@@ -159,8 +162,11 @@ class FailClosed(_FnRule):
     """WHAT:       S10 (see module docstring) — module-level code is judged too.
     WHY:          spec S10: a security switch that defaults to "on" for the dangerous side ships open by accident.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-01 · LilCheesy · code standard phase 3a · new"""
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 3a · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S10"
+    standard = "CWE-1188 (Initialization of a Resource with an Insecure Default)"
+    asvs = ()  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     group = "S"
     severity = WARN
     certainty = SURE
@@ -334,8 +340,11 @@ class ListNoLimit(_FnRule):
     """WHAT:       D6 (see module docstring).
     WHY:          spec D6: an unbounded list grows with the data until the page and the database time out.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-01 · LilCheesy · code standard phase 3a · new"""
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 3a · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "D6"
+    standard = "CWE-770 (Allocation of Resources Without Limits or Throttling)"
+    asvs = ("v5.0.0-15.2.2",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     group = "D"
     severity = WARN
     certainty = SURE
@@ -427,8 +436,11 @@ class CloseResource(_FnRule):
     """WHAT:       R4 (see module docstring).
     WHY:          spec R4: an exception between open and close leaks the handle; enough leaks stop the process.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-01 · LilCheesy · code standard phase 3a · new"""
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 3a · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "R4"
+    standard = "CWE-772 (Missing Release of Resource after Effective Lifetime)"
+    asvs = ()  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     group = "R"
     severity = BLOCK
     certainty = SURE

@@ -17,6 +17,8 @@
     "encode": { "type": ["string", "null"], "description": "lint / type / test that would stop this class of mistake" },
     "source": { "type": "string", "description": "deterministic or the reviewer skill name" },
     "path": { "type": "array", "items": { "type": "string" }, "description": "security: source → sink hops with file:line" },
-    "cvss": { "type": "string", "description": "security: CVSS 3.1 vector" }
+    "cvss": { "type": "string", "description": "security: CVSS 3.1 vector" },
+    "cwe": { "type": "array", "items": { "type": "string", "pattern": "^CWE-[0-9]+$" }, "description": "security: CWE weakness ids (MITRE), e.g. CWE-89; only when certain" },
+    "asvs": { "type": "array", "items": { "type": "string", "pattern": "^v5\\.0\\.0-[0-9]+\\.[0-9]+\\.[0-9]+$" }, "description": "security: OWASP ASVS 5.0.0 requirement ids in the cited form v5.0.0-x.y.z; only when certain" }
   }
 }

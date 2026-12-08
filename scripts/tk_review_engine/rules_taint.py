@@ -261,8 +261,11 @@ class SqlBuilt(TaintRule):
     """WHAT:       S3 (see module docstring).
     WHY:          spec S3: assembled SQL is injection; parameters are not.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-01 · LilCheesy · code standard phase 2 · new"""
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 2 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S3"
+    standard = "CWE-89 (SQL Injection)"
+    asvs = ("v5.0.0-1.2.4",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     algorithm = "taint (worklist): built strings and user input → first argument of execute()"
     title = "SQL is a constant with parameters, never assembled from strings"
     harm = "SQL assembled from values runs whatever the value contains (SQL injection)."
@@ -284,8 +287,11 @@ class PathFromUser(TaintRule):
     """WHAT:       S5P (see module docstring) — the path part of spec S5 (the shell part is rule S5).
     WHY:          spec S5: a user path without a prefix check reads or writes any file (`../`).
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-01 · LilCheesy · code standard phase 2 · new"""
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 2 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S5P"
+    standard = "CWE-22 (Path Traversal)"
+    asvs = ("v5.0.0-5.3.2",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     algorithm = "taint (worklist): user input → file open / read / write / send, sanitizers and prefix checks clean"
     title = "paths from the user are checked against a base folder before use"
     harm = "a path from the user can climb out of the intended folder and read or overwrite any file."
@@ -315,8 +321,11 @@ class SecretLeak(TaintRule):
     """WHAT:       S6 (see module docstring).
     WHY:          spec S6: logs and responses are read by many people and systems; secrets must not reach them.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-01 · LilCheesy · code standard phase 2 · new"""
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 2 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S6"
+    standard = "CWE-532 (Insertion of Sensitive Information into Log File)"
+    asvs = ("v5.0.0-16.2.5",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     algorithm = "taint (worklist): secret-named values → log / print / route return / HTTPException"
     title = "secrets never reach logs, prints or responses"
     harm = "the secret is written where many people and systems can read it."
@@ -368,8 +377,11 @@ class ErrorLeak(TaintRule):
     """WHAT:       S8 (see module docstring).
     WHY:          spec S8: stack traces and exception texts show paths, versions and internals to an attacker.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-01 · LilCheesy · code standard phase 2 · new"""
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 2 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S8"
+    standard = "CWE-209 (Generation of Error Message Containing Sensitive Information)"
+    asvs = ("v5.0.0-16.5.1",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     algorithm = "taint (worklist): exception text / traceback → HTTP response (route return, HTTPException, Response)"
     title = "errors shown to users carry no exception text or stack trace"
     harm = "the user sees internal details (paths, queries, versions) that help an attack."
@@ -401,8 +413,11 @@ class HtmlInject(ChangeRule):
     """WHAT:       S7 (see module docstring).
     WHY:          spec S7: a value written as HTML runs any script it contains (XSS).
     RUNS WHEN:    engine.review(), once.
-    CHANGED:      2026-12-01 · LilCheesy · code standard phase 2 · new"""
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 2 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S7"
+    standard = "CWE-79 (Cross-site Scripting)"
+    asvs = ("v5.0.0-1.2.1",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     group = "S"
     severity = BLOCK
     certainty = SUSPECT

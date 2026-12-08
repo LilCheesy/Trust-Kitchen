@@ -67,11 +67,16 @@ def render(f: Dict[str, Any]) -> str:
     PARAMS:       f: finding.
     RETURNS:      markdown text.
     RAISES:       KeyError on a finding without why / evidence / fix.
-    TEST:         tests/test_comments.py::test_carried_and_render_text
-    CHANGED:      2026-12-07 · LilCheesy · review comment labels · new"""
+    TEST:         tests/test_comments.py::test_carried_and_render_text,
+                  tests/test_standards_map.py::test_comment_shows_the_ids_when_present
+    CHANGED:      2026-12-07 · LilCheesy · review comment labels · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: names the finding's CWE / ASVS ids (spec STD-002 G7)"""
     name, decos = label(f)
     text = (f"**{name} ({', '.join(decos)}):** {f['why']}\n\nEvidence: {f['evidence']} · Fix: {f['fix']} · "
             f"confidence {confidence(f.get('confidence'))}/5")
+    ids = list(f.get("cwe") or []) + [f"ASVS {a}" for a in f.get("asvs") or []]  # so the reader can look it up
+    if ids:
+        text += " · " + " · ".join(ids)
     if f.get("status") == "CARRIED":
         text += f" · not re-checked since {str(f.get('carried_from', ''))[:SHORT_SHA]}"
     return text

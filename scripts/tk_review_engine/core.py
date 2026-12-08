@@ -188,8 +188,12 @@ class RuleBase:
     CAUTION:      detect() must be pure: no network, no clock, no randomness. Bump `version` on any logic change.
                   Subclasses may skip their own block on applies() / detect() (config inherit_doc_methods).
                   `standard` names the public standard the rule enforces (PEP 8, WCAG 2.2, CWE …); "" = project rule.
+                  Security rules put their CWE id first in `standard` (tests/test_standards_map.py fails otherwise).
+                  `asvs` lists OWASP ASVS 5.0.0 requirement ids in the cited form "v5.0.0-x.y.z"; () = none matches.
+                  Read by tk_code_standard.py --list-rules and tk_sarif.py (tags).
     CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
-                  2026-12-03 · LilCheesy · code standard phase 3b · edit: `standard` attribute"""
+                  2026-12-03 · LilCheesy · code standard phase 3b · edit: `standard` attribute
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: `asvs` attribute (spec STD-002 G7)"""
     id = "BASE"
     version = "1.0.0"
     group = "C"
@@ -197,6 +201,7 @@ class RuleBase:
     certainty = SURE
     algorithm = "none"
     standard = ""
+    asvs: Tuple[str, ...] = ()  # OWASP ASVS 5.0.0 ids, e.g. ("v5.0.0-1.2.4",)
     kinds: Tuple[str, ...] = ("python",)
     waivable = True
     title = ""

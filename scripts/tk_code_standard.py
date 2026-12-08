@@ -236,6 +236,24 @@ def build(a: argparse.Namespace) -> Tuple[str, Context]:
     return diff, ctx
 
 
+def _list_rules() -> int:
+    """WHAT:       prints every rule: id, version, severity, certainty, title, algorithm and its standard / ASVS ids.
+    WHY:          spec STD-002 G7-03: an auditor reads which weakness (CWE) and requirement (ASVS) each rule covers
+                  without opening the code; kept out of main() so main stays under the complexity limit (spec C7).
+    RUNS WHEN:    `tk_code_standard.py --list-rules`.
+    RETURNS:      0.
+    AFFECTS:      stdout only.
+    TEST:         tests/test_code_standard.py::test_cli_list_rules,
+                  tests/test_standards_map.py::test_list_rules_prints_the_asvs_ids
+    CHANGED:      2026-12-08 · LilCheesy · CWE and ASVS ids · new (moved out of main, ASVS ids added)"""
+    file_rules, change_rules = engine.all_rules(load_config(""))
+    for r in file_rules + change_rules:
+        ids = ([r.standard] if r.standard else []) + [f"ASVS {x}" for x in r.asvs]
+        ref = f" [{'; '.join(ids)}]" if ids else ""
+        print(f"{r.id:<13} v{r.version} {r.severity:<5} {r.certainty:<7} {r.title} — {r.algorithm}{ref}")
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     """WHAT:       runs the checker and prints the report; returns the exit code of the verdict.
     WHY:          the CLI contract for CI and hooks (see module docstring).
@@ -244,14 +262,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     RETURNS:      0 PASS · 2 NEEDS_HUMAN · 3 BLOCK (or engine error) · 0 always with --measure.
     TEST:         tests/test_code_standard.py::test_cli_exit_codes_and_measure_mode
     CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
-                  2026-12-03 · LilCheesy · code standard phase 3b · edit: --list-rules prints the rule's standard"""
+                  2026-12-03 · LilCheesy · code standard phase 3b · edit: --list-rules prints the rule's standard
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: --list-rules moved to _list_rules (spec STD-002 G7)"""
     a = parse_args(argv)
     if a.list_rules:
-        file_rules, change_rules = engine.all_rules(load_config(""))
-        for r in file_rules + change_rules:
-            ref = f" [{r.standard}]" if r.standard else ""
-            print(f"{r.id:<13} v{r.version} {r.severity:<5} {r.certainty:<7} {r.title} — {r.algorithm}{ref}")
-        return 0
+        return _list_rules()
     try:
         diff, ctx = build(a)
         rep = engine.review(diff, ctx)

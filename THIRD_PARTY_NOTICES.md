@@ -60,6 +60,23 @@ Changes: no text from either work is included. Trust Kitchen uses the label name
 above; the mapping from severity and confidence to a label, the praise rules and all wording are Trust Kitchen's
 own.
 
-## Weakness ids
+## Weakness ids — CWE
 
-Rule `standard` fields name CWE ids from the [CWE list](https://cwe.mitre.org/) (MITRE), used as identifiers only.
+Rule `standard` fields and the `cwe` field of findings name ids from the [CWE list](https://cwe.mitre.org/), used as
+identifiers only (no CWE text is included).
+
+CWE™ is a trademark of The MITRE Corporation. Copyright © The MITRE Corporation. CWE is used under its Terms of Use
+(<https://cwe.mitre.org/about/termsofuse.html>): a non-exclusive, royalty-free licence to use CWE for research,
+development and commercial purposes.
+
+## Verification requirement ids — OWASP ASVS 5.0.0
+
+Rule `asvs` fields and the `asvs` field of findings name requirement ids of the
+[OWASP Application Security Verification Standard](https://github.com/OWASP/ASVS) version 5.0.0 (May 2025), in the
+form the project asks for (`v5.0.0-<chapter>.<section>.<requirement>`). Only the ids are used, as references; no
+requirement text is included and the standard is not adapted.
+
+OWASP ASVS is a work of the OWASP Foundation and the ASVS project contributors, licensed under Creative Commons
+Attribution-ShareAlike 4.0 International (<https://creativecommons.org/licenses/by-sa/4.0/>).
+
+Which rule names which id is Trust Kitchen's own judgement. A check with no closely matching requirement names none.

@@ -82,8 +82,11 @@ class RouteAuth(RuleBase):
     """WHAT:       rule S1 (see module docstring).
     WHY:          spec S1, AC-16.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-12-01 · LilCheesy · code standard phase 1 · new"""
+    CHANGED:      2026-12-01 · LilCheesy · code standard phase 1 · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S1"
+    standard = "CWE-862 (Missing Authorization)"
+    asvs = ("v5.0.0-8.2.1",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     group = "S"
     severity = BLOCK
     certainty = SURE

@@ -123,6 +123,29 @@ def _cwe_tags(standard: str) -> List[str]:
     return [f"external/cwe/cwe-{int(n):03d}" for n in re.findall(r"CWE-(\d+)", standard)]
 
 
+def _asvs_tags(ids: List[str]) -> List[str]:
+    """WHAT:       `external/asvs/v5.0.0-x.y.z` tags for OWASP ASVS requirement ids.
+    WHY:          spec STD-002 G7-04: the same `external/<standard>/<id>` tag form as CWE, so code-scanning views can
+                  filter by verification requirement.
+    RUNS WHEN:    _standard_rule(), _finding_tags().
+    PARAMS:       ids: ASVS ids in the cited form.
+    RETURNS:      tags.
+    TEST:         tests/test_standards_map.py::test_sarif_tags_for_engine_rules_and_findings
+    CHANGED:      2026-12-08 · LilCheesy · CWE and ASVS ids · new"""
+    return [f"external/asvs/{a}" for a in ids]
+
+
+def _finding_tags(f: Dict[str, Any]) -> List[str]:
+    """WHAT:       CWE then ASVS tags of one tk_scan / review finding (optional `cwe` / `asvs` fields).
+    WHY:          spec STD-002 G7-04 (owner decision Q30): findings outside the engine carry ids too.
+    RUNS WHEN:    finding_run().
+    PARAMS:       f: finding (schema/finding.schema.json).
+    RETURNS:      tags; empty when the finding names no id.
+    TEST:         tests/test_standards_map.py::test_sarif_tags_for_engine_rules_and_findings
+    CHANGED:      2026-12-08 · LilCheesy · CWE and ASVS ids · new"""
+    return _cwe_tags(" ".join(f.get("cwe") or [])) + _asvs_tags(list(f.get("asvs") or []))
+
+
 class _Rules:
     """WHAT:       the rule descriptor list of one run, with index lookup (ruleIndex must point into it).
     WHY:          GitHub requires every result's rule in tool.driver.rules with id and three description texts.
@@ -173,14 +196,16 @@ def _standard_rule(rules: _Rules, known: Dict[str, Any], rule_id: str) -> int:
     PARAMS:       rules: the run's descriptors; known: _standard_rules(); rule_id: id from the report.
     RETURNS:      index.
     AFFECTS:      rules.
-    TEST:         tests/test_sarif.py::test_rule_metadata_security_severity_and_cwe_tags
-    CHANGED:      2026-12-07 · LilCheesy · code standard SARIF export · new"""
+    TEST:         tests/test_sarif.py::test_rule_metadata_security_severity_and_cwe_tags,
+                  tests/test_standards_map.py::test_sarif_tags_for_engine_rules_and_findings
+    CHANGED:      2026-12-07 · LilCheesy · code standard SARIF export · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: ASVS tags (spec STD-002 G7)"""
     r = known.get(rule_id)
     if r is None:
         return rules.add(rule_id, f"{rule_id}: tk-allow exception check" if rule_id == "W" else rule_id, "", "", [])
     cwe = _cwe_tags(r.standard)
     sev = SECURITY_SEVERITY.get(rule_id)
-    tags = (["security"] if r.group == "S" or cwe or sev else []) + cwe + [f"group-{r.group}"]
+    tags = (["security"] if r.group == "S" or cwe or sev else []) + cwe + _asvs_tags(list(r.asvs)) + [f"group-{r.group}"]
     full = f"{r.title}. Algorithm: {r.algorithm}." + (f" Standard: {r.standard}." if r.standard else "")
     help_text = (f"{full} Each result says why it is wrong and how to fix it. Every rule with its algorithm: "
                  "python scripts/tk_code_standard.py --list-rules")
@@ -316,8 +341,12 @@ def finding_run(data: Dict[str, Any], kind: str, name: str) -> Dict[str, Any]:
     PARAMS:       data: {"findings": [...], ...}; kind: "scan" | "review"; name: tool name.
     RETURNS:      run dict.
     RAISES:       KeyError / TypeError on malformed findings (caught by main as bad input).
-    TEST:         tests/test_sarif.py::test_review_rule_names_category_and_skill
-    CHANGED:      2026-12-07 · LilCheesy · code standard SARIF export · new"""
+    TEST:         tests/test_sarif.py::test_review_rule_names_category_and_skill,
+                  tests/test_standards_map.py::test_sarif_tags_for_engine_rules_and_findings
+    CAUTION:      one rule (e.g. tk_scan dangerous_call) can carry different ids per result: each result keeps its
+                  own tags, and the rule's tags are the union of its results' tags.
+    CHANGED:      2026-12-07 · LilCheesy · code standard SARIF export · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: finding ids as tags (spec STD-002 G7)"""
     rules, results = _Rules(), []
     for f in data["findings"]:
         rid, source = f"{f['category']}/{f['rule']}", f.get("source") or kind
@@ -325,12 +354,17 @@ def finding_run(data: Dict[str, Any], kind: str, name: str) -> Dict[str, Any]:
         idx = rules.add(rid, short, f"{short} (Trust Kitchen {kind} finding)",
                         f"{short}: reported by {source}; each result says why and the smallest fix.",
                         ["security"] if f["category"] == "security" else [f["category"]])
+        ids = _finding_tags(f)
+        rule_tags = rules.items[idx]["properties"]["tags"]
+        rule_tags.extend(t for t in ids if t not in rule_tags)  # union over the rule's results
+        props: Dict[str, Any] = {"severity": f["severity"], "confidence": f.get("confidence"), "source": source}
+        if ids:
+            props["tags"] = ids
         results.append({"ruleId": rid, "ruleIndex": idx, "level": _finding_level(f),
                         "message": {"text": f"{f['why']} Evidence: {f['evidence']} Fix: {f['fix']}"},
                         "locations": [_location(f["file"], int(f["line"]))],
                         "partialFingerprints": {FINGERPRINT: _digest(rid, f["file"], str(f["evidence"]))},
-                        "properties": {"severity": f["severity"], "confidence": f.get("confidence"),
-                                       "source": source}})
+                        "properties": props})
     extra = {k: data[k] for k in ("areas", "stats") if k in data}
     return {"tool": _driver(name, "1", rules), "automationDetails": {"id": f"trust-kitchen/{kind}/"},
             "originalUriBaseIds": {BASE: {"description": {"text": "repository root"}}},

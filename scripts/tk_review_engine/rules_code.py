@@ -336,8 +336,11 @@ class Secrets(RuleBase):
     """WHAT:       C9 — no secret on an added line: known key shapes (SURE) or a long high-entropy literal (SUSPECT).
     WHY:          spec C9: a pushed key is leaked forever, even after a revert.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "C9"
+    standard = "CWE-798 (Use of Hard-coded Credentials)"
+    asvs = ("v5.0.0-13.3.1",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     group = "S"
     waivable = False
     kinds = ("python", "yaml", "dockerfile", "data", "docs", "unsupported")
@@ -478,8 +481,11 @@ class NetworkTimeout(RuleBase):
     """WHAT:       S4 — every network call on an added line passes `timeout=`.
     WHY:          spec S4: one hung server without a timeout hangs the whole worker.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S4"
+    standard = "CWE-1088 (Synchronous Access of Remote Resource without Timeout)"
+    asvs = ("v5.0.0-15.2.2",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     group = "S"
     title = "network calls have a timeout"
     algorithm = "AST calls in config network_calls without a timeout keyword"
@@ -502,8 +508,11 @@ class ShellInjection(RuleBase):
     """WHAT:       S5 — no `shell=True` in subprocess calls and no os.system / os.popen on added lines.
     WHY:          spec S5: a shell string with any outside value is command injection.
     RUNS WHEN:    engine.review().
-    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new"""
+    CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
+                  2026-12-08 · LilCheesy · CWE and ASVS ids · edit: standard / asvs (spec STD-002 G7)"""
     id = "S5"
+    standard = "CWE-78 (OS Command Injection)"
+    asvs = ("v5.0.0-1.2.5",)  # OWASP ASVS 5.0.0 ids only (CC BY-SA 4.0, see THIRD_PARTY_NOTICES.md)
     group = "S"
     waivable = False
     title = "no shell command strings"

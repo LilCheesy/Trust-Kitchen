@@ -72,7 +72,12 @@ Do not use it for testing live or third-party systems, or for compliance paperwo
 ## Output
 
 Findings (`category: security`), each with `path` (hops), `cvss`, the gate outcome, `fix` and `encode` (a static-analysis rule or
-lint rule, type, middleware, test). Also list what was not checked. Evidence is redacted, with no working exploit
+lint rule, type, middleware, test). Also list what was not checked.
+
+Add `cwe` (e.g. `["CWE-89"]`) and `asvs` (OWASP ASVS 5.0.0, cited as `["v5.0.0-1.2.4"]`) only when you are sure
+the weakness matches. Prefer the id of the matching code standard rule (`python .trust-kitchen/scripts/tk_code_standard.py
+--list-rules` shows them). Never guess an id: a wrong id misleads an auditor more than none. The schema checks the
+form; ids written by a reviewer are a suggestion, not a proof. Evidence is redacted, with no working exploit
 against live systems.
 
 ## Rules
