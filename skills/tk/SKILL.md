@@ -60,7 +60,9 @@ with or without the `tk-` prefix (`/tk review-slop`, `/tk tk-limits`), runs that
 | `setup` | `tk-setup` | none | `/tk setup` |
 | `principles` | `tk-principles` | none | `/tk principles` |
 | `plan` | `tk-plan` | the change, in words | `/tk plan add rate limiting` |
+| `requirements` | `tk-requirements` | the request, in the asker's words | `/tk requirements notes/call-2026-12-01.md` |
 | `spec` | `tk-spec` | the feature | `/tk spec export to CSV` |
+| `design` | `tk-design` | the decision to make | `/tk design cache for exports` |
 | `investigate` | `tk-investigate` | the symptom | `/tk investigate login fails on Safari` |
 | `build` | `tk-build` | the approved plan or spec | `/tk build` |
 | `pr` | `tk-pr` | none (opens / tidies your PR) | `/tk pr` |
@@ -91,6 +93,8 @@ with or without the `tk-` prefix (`/tk review-slop`, `/tk tk-limits`), runs that
 | `inspector` | `tk-inspector` | none (role menu) | `/tk inspector` |
 | `expediter` | `tk-expediter` | none (role menu) | `/tk expediter` |
 | `gardener` | `tk-gardener` | none (role menu) | `/tk gardener` |
+| `maitre` | `tk-maitre` | none (role menu) | `/tk maitre` |
+| `designer` | `tk-kitchen-designer` | none (role menu) | `/tk designer` |
 
 `review` with a PR number or PR URL runs `tk-review` in **PR mode**, which hands the posting step to
 `tk-review-pr`. Single-aspect reviewers have no short command; type their name, with or without `tk-`

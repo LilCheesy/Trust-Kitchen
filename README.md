@@ -238,6 +238,22 @@ Each role greets you with a menu of codes and routes them to the skills below.
 | `tk-inspector` | Defensive security: reviews code, gates findings, checks network egress, vets third-party skills. | `SECURE` `GATE` `NET` `SUPPLY` |
 | `tk-expediter` | Decides what ships: full review, PR review shown on the PR, existing-code review, adversarial pass, merge gate verdict. | `REVIEW` `PR` `CODE` `ATTACK` `GATE` `CI` |
 | `tk-gardener` | Turns repeated mistakes into machine rules and keeps session state. | `LEARN` `RULES` `HANDOFF` |
+| `tk-maitre` | Business analyst: takes the request in the asker's own words, turns it into traced requirements with open questions and graded assumptions, reads it back, checks the change against it. | `ORDER` `TRACE` `SPEC` `CHECK` |
+| `tk-kitchen-designer` | Solution architect: frames the decision, compares at least two options with trade-offs and limits, records an ADR that is superseded rather than rewritten, draws the real parts. | `DESIGN` `ADR` `LIMITS` `REVIEW` |
+
+The roles map to the nine roles of a software team. Each row is also what `tk-hire` turns into a worker.
+
+| Team role | Persona | Main skills |
+|---|---|---|
+| Product / project manager | `tk-head-chef` | `tk-plan`, `tk-spec`, `tk-handoff`, `tk-report` |
+| Business analyst | `tk-maitre` | `tk-requirements`, `tk-review-intent` |
+| Solution architect | `tk-kitchen-designer` | `tk-design`, `tk-review-architecture`, `tk-limits` |
+| Developer | `tk-sous-chef` | `tk-investigate`, `tk-build`, `tk-pr` |
+| Test / QA | `tk-taster` | `tk-review-verify`, `tk-review-tests`, `tk-create-verification`, `tk-eval` |
+| Security | `tk-inspector` | `tk-review-security`, `tk-sec-finding-gate`, `tk-verify-network`, `tk-skill-supply-chain` |
+| DevOps / release | `tk-expediter` (review and merge gate) | `tk-ci`, `tk-merge-gate`; release and rollback skills are next |
+| Operations / knowledge | `tk-gardener` | `tk-learn-rules`, `tk-handoff`, `tk-error-taxonomy`; runbook and docs-drift skills are next |
+| Governance | none yet | `tk-worker-contract`, `tk-limits`, `tk-evidence`, `tk-hire`; licence and audit skills are next |
 
 ### Foundation
 
@@ -258,6 +274,8 @@ Each role greets you with a menu of codes and routes them to the skills below.
 
 | Skill | What it does |
 |---|---|
+| `tk-requirements` | Turns a request in someone's own words into `REQ-*.md`: requirements each with the verbatim words they came from, assumptions graded importance × evidence, open questions, glossary; `tk_trace_check.py` blocks a requirement with no source or no criterion, a criterion citing an unknown requirement, a ticked criterion on an open question, and an untested risky assumption. |
+| `tk-design` | At least two options with honest trade-offs and limits, a decision by the owner, an ADR in `docs/adr/` that is superseded rather than rewritten, a diagram of the real parts; `tk_adr_check.py` blocks missing sections, single-option decisions, one-way supersede links, a stale index, dead code paths, and an accepted record edited after the fact. |
 | `tk-spec` | Spec before code: context, current state with evidence, agent contract, scope, behaviour, edge cases, acceptance criteria with named tests, limits, file list, test plan. |
 | `tk-investigate` | Read-only root-cause analysis: reproduce, trace to the first wrong place, test hypotheses, report the fix direction. |
 | `tk-build` | Red → green → clean in small steps inside the approved files, with self-scan and the project's checks. |

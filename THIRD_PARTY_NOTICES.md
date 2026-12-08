@@ -11,6 +11,8 @@ taint worklist, destination-name check) are this project's own.
 | [CodeQL](https://github.com/github/codeql) Python queries (GitHub) | MIT | commit `244584034808` | Query ideas and sink / sanitiser shapes for S11, S12, S13, S16 (full and partial SSRF), S17, S18, S19, S20, S21 |
 | [Conventional Comments](https://gitlab.com/conventionalcomments/conventionalcomments.gitlab.io) (Paul Slaughter) | CC BY 3.0 | site text, read 2026-12-07 | Label names (`issue`, `question`, `suggestion`, `nitpick`, `praise`) and the idea of decorations such as `blocking` / `non-blocking`, used by `scripts/tk_comments.py` |
 | [Google engineering practices](https://github.com/google/eng-practices) (Google) | CC BY 3.0 | commit `3bb3ec25b3b0` | The idea of marking comment severity (optional / nit) and of saying what was done well, used by `scripts/tk_comments.py` |
+| [wshobson/agents](https://github.com/wshobson/agents) (Seth Hobson) | MIT | commit `01dd4a3` | Idea only, text not copied: the ADR life cycle (Proposed → Accepted → Deprecated / Superseded / Rejected) and "supersede, do not edit, an accepted record", from the `architecture-decision-records` skill; used by `skills/tk-design` and `scripts/tk_adr_check.py` |
+| [awesome-claude-code-subagents](https://github.com/VoltAgent/awesome-claude-code-subagents) (VoltAgent) | MIT | commit `ed74d11` | Idea only, text not copied: grading assumptions by importance and evidence and testing the important, weakly evidenced ones first, from `assumption-mapping`; used by `skills/tk-requirements` and `scripts/tk_trace_check.py` |
 | [gitleaks](https://github.com/gitleaks/gitleaks) (Zachary Rice) | MIT | commit `5f6ec56cfa6f` | Vendor secret rules of `config/gitleaks.toml` (regex, keywords, entropy, allowlists) **copied** into `scripts/secret_rules.json`, Go regex syntax translated to Python with the same meaning; used by `scripts/tk_scan.py` and rule C9 |
 
 ## Bandit — Apache License 2.0
@@ -43,6 +45,11 @@ THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRI
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
 CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
+
+## wshobson/agents and awesome-claude-code-subagents — MIT License
+
+Copyright (c) 2024 Seth Hobson · Copyright (c) 2025 VoltAgent. Only ideas were used (no text or code copied); the
+MIT permission notice of both projects is the same as the CodeQL text above.
 
 ## SARIF export
 
