@@ -44,8 +44,9 @@ Do not use it to vet an agent skill, plugin or MCP server: that is `tk-skill-sup
    declared package missing from that lockfile (DEP-LOCK); a licence that is unknown, has no source, or is
    copyleft and not allowed or waived (DEP-LICENSE); a locked version inside an advisory range (DEP-VULN, with
    the advisory id and the first fixed version). It counts, without blocking, what it could not check: packages
-   with no licence source, versions it cannot compare, flaws not checked. Exit 2 when there is no manifest or an
-   input file is broken.
+   with no licence source, versions it cannot compare, flaws not checked (every package with no pinned or locked
+   version, plus every package when no advisory file was given). Exit 2 when there is no manifest or an input file
+   is broken.
 4. **Fix the cause, not the gate.**
    - DEP-PIN / DEP-LOCK → pin or regenerate the lockfile with the package manager and commit it.
    - DEP-VULN → upgrade to the fixed version and run the tests; if there is no fix, stop and ask (below).

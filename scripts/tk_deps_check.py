@@ -904,8 +904,11 @@ def check(root: Path, advisories: Optional[List[Path]] = None, sbom: Optional[Pa
                   (default installed_info).
     RETURNS:      {"verdict": PASS | BLOCK | NOT_RUN, "findings", "packages" (count), "inventory", "counts"}.
     RAISES:       ValueError when a manifest or an input file is unreadable.
-    TEST:         tests/test_deps_check.py::test_good_project_passes_and_counts
-    CHANGED:      2026-12-09 · LilCheesy · dependency check · new"""
+    CAUTION:      vuln_not_checked = packages with no known version (DEP-PIN / DEP-LOCK, never compared) + every
+                  versioned package when no advisory file was given. _pin_and_lock must stay one finding per package.
+    TEST:         tests/test_deps_check.py::test_good_project_passes_and_counts,
+                  tests/test_deps_check.py::test_unpinned_or_unlocked_packages_count_as_flaws_not_checked
+    CHANGED:      2026-12-09 · LilCheesy · dependency check · new; unpinned packages counted as not checked"""
     records = load_advisories(advisories)
     ctx = _context(load_sbom(sbom), (info or installed_info) if installed else None, policy or {}, today)
     counts: Dict[str, Any] = {"license_source": ctx["sources"], "version_not_comparable": 0, "vuln_not_checked": 0}
@@ -915,11 +918,12 @@ def check(root: Path, advisories: Optional[List[Path]] = None, sbom: Optional[Pa
     for _, proj in sorted(projects.items()):
         found, packages = _pin_and_lock(proj)
         findings += found
+        counts["vuln_not_checked"] += len(found)  # one DEP-PIN / DEP-LOCK per package whose version is unknown
         for pkg in packages:
             findings += _licence_findings(pkg, ctx)
             findings += _vuln_findings(pkg, records, counts) if records is not None else []
         inventory += packages
-    counts["vuln_not_checked"] = len(inventory) if records is None else 0
+    counts["vuln_not_checked"] += len(inventory) if records is None else 0
     verdict = "NOT_RUN" if not projects else "BLOCK" if findings else "PASS"
     return {"verdict": verdict, "findings": findings, "packages": len(inventory), "inventory": inventory,
             "counts": counts}
