@@ -19,15 +19,20 @@ CHANGED:    2026-11-20 · v0.1 · new
             2026-11-21 · second review: git diff ignores the PR's .gitattributes; only prose is docs; restricted_paths
                          validated (list of strings), globs and ./ accepted
             2026-12-08 · LilCheesy · CWE and ASVS ids · edit: security findings carry `cwe` / `asvs` (spec STD-002 G7)
+            2026-12-08 · LilCheesy · secret patterns · edit: vendor key rules from secret_rules.json (gitleaks, MIT;
+                         spec STD-002 G2)
 """
 from __future__ import annotations
 
 import argparse
 import fnmatch
 import json
+import math
 import re
 import subprocess
 import sys
+from collections import Counter
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 MAX_LINES_DEFAULT = 400  # ASSUMED default review size; tune per repo with --max-lines
@@ -40,6 +45,141 @@ SECRET_PATTERNS = [
     ("Generic secret assignment", re.compile(
         r"(?i)\b(api[_-]?key|secret|token|passwd|password)\b\s*[:=]\s*['\"][A-Za-z0-9/+_\-]{20,}['\"]")),
 ]
+SECRET_RULES_FILE = Path(__file__).with_name("secret_rules.json")  # vendor key shapes copied from gitleaks (MIT)
+
+
+def _entropy(s: str) -> float:
+    """WHAT:       Shannon entropy of a string in bits per character.
+    WHY:          copied rules carry gitleaks' entropy threshold: a value below it is a placeholder, not a key.
+    RUNS WHEN:    _SecretRule.search().
+    PARAMS:       s: the candidate secret.
+    RETURNS:      bits per character; 0 for an empty string.
+    TEST:         tests/test_secret_rules.py::test_every_copied_rule_catches_its_own_samples
+    CHANGED:      2026-12-08 · LilCheesy · secret patterns · new"""
+    n = len(s)
+    return -sum(c / n * math.log2(c / n) for c in Counter(s).values()) if n else 0.0
+
+
+class _Hit:
+    """WHAT:       the part of a line a copied rule reports, shaped like a regex match (`group(0)`).
+    WHY:          scan() and the code standard rule C9 read `m.group(0)` of every SECRET_PATTERNS entry, so copied
+                  rules plug in without changing either caller.
+    RUNS WHEN:    returned by _SecretRule.search().
+    CHANGED:      2026-12-08 · LilCheesy · secret patterns · new"""
+
+    def __init__(self, secret: str) -> None:
+        """WHAT:       keep the reported value.
+        WHY:          spec STD-002 G2-02: the copied rules answer in the same shape as the built-in regexes.
+        RUNS WHEN:    _SecretRule.search() on a hit.
+        PARAMS:       secret: the value the rule reports (secret group, not the whole match).
+        AFFECTS:      read by scan() and C9 through group(0).
+        CAUTION:      Holds the value in memory only for the line being judged.
+        SECURITY:     the value is a live secret candidate: never log or print it raw; callers mask it with _mask().
+        CHANGED:      2026-12-08 · LilCheesy · secret patterns · new"""
+        self.secret = secret
+
+    def group(self, index: int = 0) -> str:
+        """WHAT:       the secret (any index), like re.Match.group.
+        WHY:          callers mask it with _mask(m.group(0)).
+        RUNS WHEN:    scan(), C9.
+        PARAMS:       index: ignored (kept for the re.Match shape).
+        RETURNS:      the secret text.
+        CAUTION:      Returns the raw value; only the masking callers may use it.
+        SECURITY:     never log or print the result raw; scan() and C9 pass it to _mask() first.
+        TEST:         tests/test_secret_rules.py::test_scan_and_c9_report_a_vendor_key_the_builtin_patterns_miss
+        CHANGED:      2026-12-08 · LilCheesy · secret patterns · new"""
+        return self.secret
+
+
+class _SecretRule:
+    """WHAT:       one copied gitleaks rule: keyword prefilter, regex, secret group, entropy floor, allowlists.
+    WHY:          spec STD-002 G2 (approved 08/12/2026, owner decisions Q35, Q36): vendor key shapes TK did not know.
+    RUNS WHEN:    built once at import from secret_rules.json; search() per added line in scan() and C9.
+    CAUTION:      Path allowlists of gitleaks are not applied (the callers judge a line, not a file); the importer
+                  keeps only rules with no new hit on real diffs, so this was measured, not assumed.
+    CHANGED:      2026-12-08 · LilCheesy · secret patterns · new"""
+
+    def __init__(self, raw: Dict[str, Any], shared: Dict[str, Any]) -> None:
+        """WHAT:       compile one rule from its data-file entry plus the shared (global) allowlist.
+        WHY:          spec STD-002 G2: rules live in data (secret_rules.json), compiled once.
+        RUNS WHEN:    load_secret_rules() at import; tests build demo rules directly.
+        PARAMS:       raw: one entry of "rules" (id, regex, keywords, entropy, secretGroup, allowlists);
+                      shared: the file's top-level "allowlist" (regexes, stopwords), applied to every rule.
+        CHANGED:      2026-12-08 · LilCheesy · secret patterns · new"""
+        self.id = raw["id"]
+        self.rx = re.compile(raw["regex"])
+        self.keywords = [k.lower() for k in raw.get("keywords", [])]
+        self.entropy = float(raw.get("entropy", 0))
+        self.group = int(raw.get("secretGroup", 0))
+        lists = raw.get("allowlists", []) + [shared]
+        self.allow = [(re.compile(x), a.get("regexTarget", "secret")) for a in lists for x in a.get("regexes", [])]
+        self.stopwords = [w.lower() for a in lists for w in a.get("stopwords", [])]
+
+    def _secret(self, m: "re.Match[str]") -> str:
+        """WHAT:       the reported value: secretGroup, else the first non-empty group, else the whole match.
+        WHY:          gitleaks' rule for which part of a match is the secret (entropy and allowlists judge it).
+        RUNS WHEN:    search().
+        PARAMS:       m: the regex match.
+        RETURNS:      the secret text.
+        CHANGED:      2026-12-08 · LilCheesy · secret patterns · new"""
+        if self.group and self.group <= len(m.groups()):
+            return m.group(self.group) or m.group(0)
+        return next((g for g in m.groups() if g), m.group(0))
+
+    def _allowed(self, secret: str, match: str, line: str) -> bool:
+        """WHAT:       True when an allowlist regex (on its target) or a stopword clears the value.
+        WHY:          gitleaks' own false-positive guards travel with its rules.
+        RUNS WHEN:    search().
+        PARAMS:       secret: reported value; match: whole regex match; line: whole line.
+        RETURNS:      bool.
+        CAUTION:      A broad allowlist regex hides real keys; the importer measured each copied list, do not add by hand.
+        SECURITY:     judges the value in memory only; nothing is logged.
+        TEST:         tests/test_secret_rules.py::test_allowlists_and_stopwords_clear_a_value
+        CHANGED:      2026-12-08 · LilCheesy · secret patterns · new"""
+        target = {"secret": secret, "match": match, "line": line}
+        low = secret.lower()
+        return any(rx.search(target.get(t, secret)) for rx, t in self.allow) or any(w in low for w in self.stopwords)
+
+    def search(self, line: str) -> Optional[_Hit]:
+        """WHAT:       the hit of this rule on one line, or None.
+        WHY:          same steps as gitleaks: keywords → regex → secret → entropy → allowlists.
+        RUNS WHEN:    scan() and C9, per added line.
+        PARAMS:       line: one added line.
+        RETURNS:      _Hit or None.
+        CAUTION:      Judges one line: a key split over lines or base64-wrapped is not seen.
+        SECURITY:     the hit carries the raw value; callers must mask it (see _Hit.group).
+        TEST:         tests/test_secret_rules.py::test_every_copied_rule_catches_its_own_samples
+        CHANGED:      2026-12-08 · LilCheesy · secret patterns · new"""
+        if self.keywords and not any(k in line.lower() for k in self.keywords):
+            return None
+        m = self.rx.search(line)
+        if not m:
+            return None
+        secret = self._secret(m)
+        if _entropy(secret) < self.entropy or self._allowed(secret, m.group(0), line):
+            return None
+        return _Hit(secret)
+
+
+def load_secret_rules(path: Path = SECRET_RULES_FILE) -> List[Tuple[str, _SecretRule]]:
+    """WHAT:       the copied vendor rules as (label, rule) pairs for SECRET_PATTERNS; [] when the file is missing.
+    WHY:          spec STD-002 G2: one data file for tk_scan and C9; an engine copied without it still runs the
+                  built-in patterns.
+    RUNS WHEN:    once at import.
+    PARAMS:       path: the rules file.
+    RETURNS:      list of (rule id, rule).
+    RAISES:       ValueError (bad JSON) / re.error (bad regex): a broken data file must fail loudly, not scan less.
+    CAUTION:      A missing file silently drops to the five built-in patterns; tk_selfcheck still proves those work.
+    SECURITY:     reads a local data file shipped with the scripts; holds patterns, not secrets.
+    TEST:         tests/test_secret_rules.py::test_data_file_names_source_and_licence
+    CHANGED:      2026-12-08 · LilCheesy · secret patterns · new"""
+    if not path.exists():
+        return []
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return [(r["id"], _SecretRule(r, data.get("allowlist", {}))) for r in data["rules"]]
+
+
+SECRET_PATTERNS += load_secret_rules()  # built-in shapes first, so their labels win on a line both catch
 TEST_SKIP = re.compile(r"(@pytest\.mark\.skip|@unittest\.skip|\bxit\(|\bxdescribe\(|\b(it|test|describe)\.(only|skip)\(|"
                        r"\bt\.Skip\(|#\[ignore\])")
 TEST_DEF = re.compile(r"^\s*(def test_\w+|(it|test)\(\s*['\"`]|func Test\w+\()")

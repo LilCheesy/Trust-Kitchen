@@ -203,6 +203,21 @@ def parse_args(argv: Optional[List[str]]) -> argparse.Namespace:
     return ap.parse_args(argv)
 
 
+def _git_user(root: Path) -> str:
+    """WHAT:       the git user.name of this machine, or "" when none is set.
+    WHY:          spec STD-002 G2-05 (owner decision Q37): the name only dates lines not yet committed; a clean CI
+                  runner has no user.name, and that must not turn a check into an ENGINE_ERROR.
+    RUNS WHEN:    build(), for --base and --staged runs without --author.
+    PARAMS:       root: repository root.
+    RETURNS:      the name, or "" (uncommitted lines then get no expected author).
+    TEST:         tests/test_secret_rules.py::test_missing_git_user_name_does_not_stop_the_check
+    CHANGED:      2026-12-08 · LilCheesy · secret patterns · new"""
+    try:
+        return git(root, "config", "user.name").strip()
+    except subprocess.CalledProcessError:  # `git config` exits 1 when the key is unset
+        return ""
+
+
 def build(a: argparse.Namespace) -> Tuple[str, Context]:
     """WHAT:       reads config, change, commits and PR body into (diff text, context).
     WHY:          keeps main() a short sequence; everything that can fail on input happens here.
@@ -214,7 +229,8 @@ def build(a: argparse.Namespace) -> Tuple[str, Context]:
     TEST:         tests/test_code_standard.py::test_cli_exit_codes_and_measure_mode
     CHANGED:      2026-11-26 · LilCheesy · code standard engine · new
                   2026-12-01 · LilCheesy · code standard phase 2 · edit: per-block dates through git blame
-                  2026-12-03 · LilCheesy · code standard phase 3c · edit: current branch for M8 / M9"""
+                  2026-12-03 · LilCheesy · code standard phase 3c · edit: current branch for M8 / M9
+                  2026-12-08 · LilCheesy · secret patterns · edit: author from _git_user (spec STD-002 G2-05)"""
     root = Path(a.root).resolve()
     cfg_path = Path(a.config) if a.config else root / ".trust-kitchen" / "standard.json"
     config = load_config(cfg_path.read_text(encoding="utf-8") if cfg_path.is_file() else "")
@@ -227,7 +243,7 @@ def build(a: argparse.Namespace) -> Tuple[str, Context]:
         diff = git(root, "diff", "--cached", "--no-color", "--no-ext-diff", "-M")
     else:
         diff = Path(a.diff).read_text(encoding="utf-8") if a.diff else ""
-    author = a.author or (git(root, "config", "user.name").strip() if not a.diff else "")
+    author = a.author or (_git_user(root) if not a.diff else "")
     body = Path(a.pr_body).read_text(encoding="utf-8") if a.pr_body else None
     ctx = Context(root, config, commits, body, a.pr_body is not None, today,
                   author_lookup(root, a.base, (author, today.isoformat())),

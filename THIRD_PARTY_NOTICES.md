@@ -11,6 +11,7 @@ taint worklist, destination-name check) are this project's own.
 | [CodeQL](https://github.com/github/codeql) Python queries (GitHub) | MIT | commit `244584034808` | Query ideas and sink / sanitiser shapes for S11, S12, S13, S16 (full and partial SSRF), S17, S18, S19, S20, S21 |
 | [Conventional Comments](https://gitlab.com/conventionalcomments/conventionalcomments.gitlab.io) (Paul Slaughter) | CC BY 3.0 | site text, read 2026-12-07 | Label names (`issue`, `question`, `suggestion`, `nitpick`, `praise`) and the idea of decorations such as `blocking` / `non-blocking`, used by `scripts/tk_comments.py` |
 | [Google engineering practices](https://github.com/google/eng-practices) (Google) | CC BY 3.0 | commit `3bb3ec25b3b0` | The idea of marking comment severity (optional / nit) and of saying what was done well, used by `scripts/tk_comments.py` |
+| [gitleaks](https://github.com/gitleaks/gitleaks) (Zachary Rice) | MIT | commit `5f6ec56cfa6f` | Vendor secret rules of `config/gitleaks.toml` (regex, keywords, entropy, allowlists) **copied** into `scripts/secret_rules.json`, Go regex syntax translated to Python with the same meaning; used by `scripts/tk_scan.py` and rule C9 |
 
 ## Bandit — Apache License 2.0
 
@@ -48,6 +49,38 @@ IN THE SOFTWARE.
 `scripts/tk_sarif.py` gives some rules a `security-severity` score. Each score is the `@security-severity` value
 of the matching CodeQL Python query at commit `244584034808` (MIT, see above); the rule-to-query table is in that
 file. Trust Kitchen did not measure these scores itself.
+
+## gitleaks — MIT License
+
+`scripts/secret_rules.json` contains rules copied from gitleaks `config/gitleaks.toml` at commit `5f6ec56cfa6f`.
+Changes: the generic rule `generic-api-key` and one path-only rule were left out; a rule was kept only when it catches
+every sample of its own shape and raises no new alert on real diffs or on the data file itself (211 of 222 rules kept);
+two Go regex forms were rewritten for Python with the same meaning (`\z` → `\Z`, a mid-pattern `(?i)` → `(?i:…)`).
+The licence text also travels inside the data file.
+
+```
+MIT License
+
+Copyright (c) 2019 Zachary Rice
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Review comment labels — Creative Commons Attribution 3.0
 
