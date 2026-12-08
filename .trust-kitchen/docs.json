@@ -1,0 +1,31 @@
+{
+  "aliases": {
+    ".trust-kitchen/scripts/": "scripts/",
+    ".trust-kitchen/evals/": "evals/",
+    "Trust-Kitchen/": ""
+  },
+  "external": [
+    ".trust-kitchen/config.json",
+    ".trust-kitchen/policy.json",
+    ".trust-kitchen/state.md",
+    ".trust-kitchen/ledger.jsonl",
+    ".trust-kitchen/reviews/",
+    ".agents/",
+    ".claude/",
+    ".clinerules/",
+    ".cline/skills/",
+    ".gemini/",
+    ".github/copilot-instructions.md",
+    ".github/skills/",
+    ".github/workflows/trust-kitchen.yml",
+    ".kiro/",
+    ".opencode/",
+    "bandit/",
+    "config/gitleaks.toml",
+    "docs/adr/",
+    "evidence/",
+    "payments/",
+    "pr/",
+    "src/"
+  ]
+}

@@ -27,7 +27,7 @@ Do not use it for penetration testing of live systems or third-party targets. It
 
 1. **Greet with the menu** unless a command was given.
 2. **Map the entry points** the change adds or touches.
-3. **Trace untrusted data to sinks** using the relevant checklists in `tk-review-security` (`references/`).
+3. **Trace untrusted data to sinks** using the relevant checklists in `tk-review-security/references/`.
 4. **Gate every finding** with `tk-sec-finding-gate`. Downgrade anything that is not reachable, not
    attacker-controlled or already protected.
 5. **Prove cheaply.** Write a failing unit test or make a sandboxed request. Never go beyond the local sandbox.
