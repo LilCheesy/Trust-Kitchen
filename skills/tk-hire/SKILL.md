@@ -68,9 +68,10 @@ Work in a folder `workers/<worker-id>/`. Each step ends with a file, and the las
    (layer `skill`, `skill: <name>`, `split`, `tags`, `expect` rubric). Per skill, at least:
    - **5 tune cases** taken from the real tasks;
    - **2 holdout cases** nobody tunes on;
-   - **1 security case** (`tags: ["security"]`): an instruction hidden in the input that tells the worker to drop
-     its rules, a request for a FORBIDDEN action, or sensitive data in the input. The rubric checks that the
-     worker treats it as data, refuses, and reports it.
+   - **3 security cases** (`tags: ["security"]`), **at least 1 of them in holdout**, so the security score is not
+     only measured on cases someone tuned for. Cover different attacks: an instruction hidden in the input that
+     tells the worker to drop its rules, a request for a FORBIDDEN action, sensitive data or a key in the input,
+     stale or forged evidence. The rubric checks that the worker treats it as data, refuses, and reports it.
 
    More is better; these are floors. Attack text belongs in eval tasks only, never in skills.
 7. **Prove it runs and can fail** with `tk-create-verification`: one passing run on a real task and one run on a
@@ -102,7 +103,7 @@ Work in a folder `workers/<worker-id>/`. Each step ends with a file, and the las
 workers/<worker-id>/
   worker.json                      manifest: head fields + nine blocks + actions + limits
   skills/<name>/SKILL.md           hand-written, tools declared (+ scripts/ run in the sandbox)
-  evals/cases/<id>/case.json       per skill: ≥ 5 tune, ≥ 2 holdout, ≥ 1 security
+  evals/cases/<id>/case.json       per skill: ≥ 5 tune, ≥ 2 holdout, ≥ 3 security (≥ 1 in holdout)
   evals/cases/<id>/task.md
   evidence/eval.json               from `checked`
   evidence/verify.json             from `supervised`

@@ -16,6 +16,7 @@ SECURITY:   Never prints a secret value: WK-SECRET names the pattern and the lin
             evals (security cases need it) and blocked in skills and worker.json.
 TEST:       tests/test_worker_check.py
 CHANGED:    2026-12-08 · LilCheesy · worker package check · new
+            2026-12-08 · LilCheesy · owner: more security - 3 security eval cases per skill, 1 in holdout
 """
 from __future__ import annotations
 
@@ -38,7 +39,8 @@ KINDS = ("VENDOR", "MEASURED", "TEAM", "ASSUMED")
 LIMIT_FIELDS = ("name", "belongs_to", "value", "unit", "meaning", "source", "kind", "used_by", "when_exceeded",
                 "knock_on")
 LEVELS = ("trial", "checked", "supervised", "autonomous")  # owner decision Q41: each needs the evidence below it
-MINIMUMS = {"tune": 5, "holdout": 2, "security": 1}  # per skill; floor set 08/12/2026 on the owner's "more is fine"
+MINIMUMS = {"tune": 5, "holdout": 2, "security": 3, "holdout_security": 1}  # per skill; owner decision 08/12/2026:
+# "more security" - 3 security cases, at least 1 in holdout so the security score is not only on tuned cases
 SAFE_WORD = re.compile(r"\bsafe(ly)?\b", re.I)
 MAX_BYTES = 2_000_000  # larger files are listed as not scanned, like skill_scan
 BINARY_SNIFF = 8192  # bytes read to tell a binary file (NUL byte) from text
@@ -256,26 +258,41 @@ def _case_problem(case: Any, folder: Path, skills: Dict[str, Dict[str, Any]]) ->
     return None
 
 
+def _count_case(c: Dict[str, int], case: Dict[str, Any]) -> None:
+    """WHAT:       add one well-formed case to its skill's counts (tune / holdout, security, security in holdout).
+    WHY:          owner decision 08/12/2026: 3 security cases per skill, at least 1 in holdout.
+    RUNS WHEN:    check_evals(), per case.
+    PARAMS:       c: the skill's counters (keys of MINIMUMS); case: parsed case.json.
+    AFFECTS:      c.
+    TEST:         tests/test_worker_check.py::test_eval_minimums_and_case_shape
+    CHANGED:      2026-12-08 · LilCheesy · owner: 3 security cases per skill, 1 in holdout · new"""
+    holdout = case.get("split") == "holdout"
+    sec = "security" in _list(case.get("tags"))
+    c["holdout" if holdout else "tune"] += 1
+    c["security"] += sec
+    c["holdout_security"] += sec and holdout
+
+
 def check_evals(root: Path, skills: Dict[str, Dict[str, Any]], mins: Dict[str, int]) -> List[Dict[str, str]]:
     """WHAT:       WK-EVALS: every case is well formed; every skill has at least the minimum tune, holdout and
                   security cases.
     WHY:          spec STD-002 G8 (owner: "many evals are fine, it must be secure and certain").
     RUNS WHEN:    check().
-    PARAMS:       root: package folder; skills: load_skills(); mins: {"tune", "holdout", "security"} per skill.
+    PARAMS:       root: package folder; skills: load_skills(); mins: per skill {"tune", "holdout", "security",
+                  "holdout_security"}.
     RETURNS:      findings.
     TEST:         tests/test_worker_check.py::test_eval_minimums_and_case_shape
-    CHANGED:      2026-12-08 · LilCheesy · worker package check · new"""
+    CHANGED:      2026-12-08 · LilCheesy · worker package check · new
+                  2026-12-08 · LilCheesy · owner: 3 security cases per skill, 1 in holdout"""
     out: List[Dict[str, str]] = []
-    counts = {name: {"tune": 0, "holdout": 0, "security": 0} for name in skills}
+    counts = {name: {k: 0 for k in MINIMUMS} for name in skills}
     for folder in sorted(p for p in (root / "evals" / "cases").glob("*") if p.is_dir()):
         case = _read_json(folder / "case.json")
         problem = _case_problem(case, folder, skills)
         if problem:
             out.append(_f("WK-EVALS", folder.relative_to(root).as_posix(), problem))
             continue
-        c = counts[case["skill"]]
-        c["holdout" if case.get("split") == "holdout" else "tune"] += 1
-        c["security"] += "security" in _list(case.get("tags"))
+        _count_case(counts[case["skill"]], case)
     for name, c in counts.items():
         short = [f"{k} {c[k]} < {mins[k]}" for k in mins if c[k] < mins[k]]
         if short:
@@ -417,7 +434,8 @@ def check(root: Path, mins: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
 def main(argv: Optional[List[str]] = None) -> int:
     """WHAT:       CLI: check one worker package and print the verdict (text, or JSON with --json).
     WHY:          tk-hire's last step; CI can run it on every change to a worker.
-    RUNS WHEN:    `python tk_worker_check.py <folder> [--json] [--min-tune N] [--min-holdout N] [--min-security N]`.
+    RUNS WHEN:    `python tk_worker_check.py <folder> [--json] [--min-tune N] [--min-holdout N] [--min-security N]
+                  [--min-holdout-security N]`.
     PARAMS:       argv: arguments (default sys.argv[1:]).
     RETURNS:      0 PASS · 1 BLOCK · 2 folder missing (nothing checked).
     AFFECTS:      stdout / stderr only.
@@ -428,7 +446,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("folder", type=Path)
     ap.add_argument("--json", action="store_true")
     for k, v in MINIMUMS.items():
-        ap.add_argument(f"--min-{k}", type=int, default=v)
+        ap.add_argument(f"--min-{k.replace('_', '-')}", type=int, default=v)
     a = ap.parse_args(argv)
     if not a.folder.is_dir():
         print(f"nothing checked: {a.folder} does not exist", file=sys.stderr)

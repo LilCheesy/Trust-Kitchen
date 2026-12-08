@@ -248,7 +248,7 @@ Each role greets you with a menu of codes and routes them to the skills below.
 | `tk-evidence` | Evidence levels 0–5 for claims, confidence 1–5 for findings, MEASURED / COMMANDED / ASSUMED labels, "inconclusive" instead of guessing, redaction. |
 | `tk-limits` | Every limit declared with owner, value, unit, meaning, source and kind; assumed limits are never called safe. |
 | `tk-worker-contract` | Roles, task contract, LOW / HIGH / FORBIDDEN actions, no self-approval, machine score separate from acceptance, explicit sensitive-data access, audit. |
-| `tk-hire` | Turns a role skill into a worker you can hand work to: nine-block manifest, contract, hand-written skills, limits, evals (per skill ≥ 5 tune, ≥ 2 holdout, ≥ 1 security), verify proof, a level only evidence raises, and the `tk_worker_check.py` gate (PASS / BLOCK by rule). |
+| `tk-hire` | Turns a role skill into a worker you can hand work to: nine-block manifest, contract, hand-written skills, limits, evals (per skill ≥ 5 tune, ≥ 2 holdout, ≥ 3 security with ≥ 1 in holdout), verify proof, a level only evidence raises, and the `tk_worker_check.py` gate (PASS / BLOCK by rule). |
 | `tk-error-taxonomy` | Seven failure classes and a retry rule: retry only when nothing has happened yet. |
 | `tk-report` | Six-part completion report with how to verify, how to break it, and where it may be wrong. |
 | `tk-learn-rules` | Repeated mistakes become the strongest enforceable rule (type, lint, CI, test), proven against the old mistake and proposed as its own PR. |
