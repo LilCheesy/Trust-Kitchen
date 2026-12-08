@@ -64,9 +64,12 @@ def load_config(path: Optional[Path], root: Path) -> Dict[str, Any]:
     RUNS WHEN:    main().
     PARAMS:       path: --config, or None for the default file (absent default = empty config); root: repo root.
     RETURNS:      config dict with the three keys.
-    RAISES:       ValueError when the file is missing (explicit path), not JSON, or has the wrong shape.
-    TEST:         tests/test_docs_check.py::test_no_markdown_or_broken_config_exits_2
-    CHANGED:      2026-12-08 · LilCheesy · operations role · new"""
+    RAISES:       ValueError when the file is missing (explicit path), not JSON, has the wrong shape, or an external
+                  prefix overlaps an alias prefix (the alias would never apply).
+    TEST:         tests/test_docs_check.py::test_no_markdown_or_broken_config_exits_2,
+                  tests/test_docs_check.py::test_external_that_shadows_an_alias_is_a_broken_config
+    CHANGED:      2026-12-08 · LilCheesy · operations role · new
+                  2026-12-09 · LilCheesy · operations role · edit: reject external that shadows an alias"""
     p = path if path is not None else root / DEFAULT_CONFIG
     if path is None and not p.is_file():
         return {"aliases": {}, "external": [], "roots": []}
@@ -76,6 +79,11 @@ def load_config(path: Optional[Path], root: Path) -> Dict[str, Any]:
         raise ValueError(f"config {p}: {e}") from e
     if not _config_shape_ok(data):
         raise ValueError(f"config {p}: expected {{'aliases': {{str: str}}, 'external': [str], 'roots': [str]}}")
+    shadow = [(e, a) for e in data.get("external", []) for a in data.get("aliases", {})
+              if a.startswith(e) or e.startswith(a)]
+    if shadow:  # external is tested first, so the alias would never apply and its paths would go unchecked
+        raise ValueError(f"config {p}: external {shadow[0][0]!r} overlaps alias {shadow[0][1]!r}; "
+                         "list the outside files one by one")
     return {"aliases": data.get("aliases", {}), "external": data.get("external", []), "roots": data.get("roots", [])}
 
 
