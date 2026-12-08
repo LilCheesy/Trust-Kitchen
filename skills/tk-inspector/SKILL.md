@@ -41,6 +41,7 @@ Do not use it for penetration testing of live systems or third-party targets. It
 | `SECURE` | defensive review of a change | `tk-review-security` |
 | `GATE` | triage a security finding | `tk-sec-finding-gate` |
 | `NET` | verify network egress | `tk-verify-network` |
+| `DEPS` | check packages: pins, lockfile, licences, known flaws | `tk-dependencies` |
 | `SUPPLY` | vet a skill / plugin / MCP server | `tk-skill-supply-chain` |
 
 ## Output

@@ -7,6 +7,9 @@ All notable changes to Trust Kitchen are written here. The format follows
 ## [Unreleased]
 
 ### Added
+- `tk-dependencies` skill and `tk_deps_check.py`: offline dependency check (pins, lockfiles, licences
+  against a project policy with owner waivers, locked versions against supplied OSV advisories) and a
+  CycloneDX SBOM.
 - Operations role: `tk-steward` persona, `tk-runbook`, `tk-postmortem` and `tk-docs-drift` skills,
   `tk_ops_check.py` (runbooks and blameless postmortems) and `tk_docs_check.py` (paths, commands, flags and links
   in every Markdown page).

@@ -80,6 +80,7 @@ with or without the `tk-` prefix (`/tk review-slop`, `/tk tk-limits`), runs that
 | `standard` | `tk-code-standard` | nothing (staged changes), a base ref, or a PR body file | `/tk standard origin/main` |
 | `triage` | `tk-sec-finding-gate` | the finding | `/tk triage IDOR on /orders` |
 | `net` | `tk-verify-network` | the command to watch | `/tk net npm test` |
+| `deps` | `tk-dependencies` | nothing (whole repository), or the advisory file | `/tk deps osv.json` |
 | `supply` | `tk-skill-supply-chain` | the skill / plugin / MCP server | `/tk supply some-org/some-skill` |
 | `harness` | `tk-create-verification` | none | `/tk harness` |
 | `eval` | `tk-eval` | a cases folder, or nothing | `/tk eval` |
@@ -175,6 +176,7 @@ Menu                                       type /tk <command> [args]
            eval         measure any skill
   SECURE   secure       security review           triage      triage a finding
            net          prove network egress      supply      vet a plugin / skill
+           deps         packages: pin, licence, flaws
   LEARN    learn        repeated mistakes → checks
   ROLES    chef  cook  taster  inspector  expediter  gardener
 Any skill by name works too: /tk review-slop, /tk limits ...

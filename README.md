@@ -252,7 +252,7 @@ The roles map to the nine roles of a software team. Each row is also what `tk-hi
 | Solution architect | `tk-kitchen-designer` | `tk-design`, `tk-review-architecture`, `tk-limits` |
 | Developer | `tk-sous-chef` | `tk-investigate`, `tk-build`, `tk-pr` |
 | Test / QA | `tk-taster` | `tk-review-verify`, `tk-review-tests`, `tk-create-verification`, `tk-eval` |
-| Security | `tk-inspector` | `tk-review-security`, `tk-sec-finding-gate`, `tk-verify-network`, `tk-skill-supply-chain` |
+| Security | `tk-inspector` | `tk-review-security`, `tk-sec-finding-gate`, `tk-verify-network`, `tk-dependencies`, `tk-skill-supply-chain` |
 | DevOps / release | `tk-runner` (release), `tk-expediter` (review and merge gate) | `tk-release`, `tk-ci`, `tk-merge-gate` |
 | Operations / knowledge | `tk-steward` (runbooks, incidents, docs), `tk-gardener` (rules) | `tk-runbook`, `tk-postmortem`, `tk-docs-drift`, `tk-learn-rules`, `tk-handoff`, `tk-error-taxonomy` |
 | Governance | none yet | `tk-worker-contract`, `tk-limits`, `tk-evidence`, `tk-hire`; licence and audit skills are next |
@@ -316,6 +316,7 @@ The roles map to the nine roles of a software team. Each row is also what `tk-hi
 |---|---|
 | `tk-sec-finding-gate` | Seven questions every security finding must pass before it may block; downgrade instead of escalate. |
 | `tk-verify-network` | Allowlist first, canary secret, sandboxed run with packet capture, scripted check of every destination. |
+| `tk-dependencies` | Offline dependency check: pinned or locked, declared packages in the lockfile, licences from an SBOM, the lockfile or installed metadata against the project's policy (copyleft and unknown need an owner decision), locked versions against the OSV advisories you supply; `tk_deps_check.py` blocks, counts what it could not check, and can write a CycloneDX SBOM. |
 | `tk-skill-supply-chain` | Vets third-party skills, plugins and MCP servers: pin, tripwire scan, read, list permissions, run isolated, decide. |
 
 ### Measure
